@@ -1,8 +1,6 @@
 #include "GridGraph.hpp"
 
-#include <cassert>
-
-#define ASSERT(expr, ...) assert(expr)
+#include "Assert.hpp"
 
 mapf::GridGraph::GridGraph(std::istream& graphStream)
     : m_Width(0),
@@ -11,20 +9,20 @@ mapf::GridGraph::GridGraph(std::istream& graphStream)
     std::string keyword;
 
     graphStream >> keyword;
-    ASSERT(keyword == "type");
+    MAPF_ASSERT(keyword == "type");
     graphStream >> keyword;
-    ASSERT(keyword == "octile");
+    MAPF_ASSERT(keyword == "octile");
 
     graphStream >> keyword;
-    ASSERT(keyword == "height");
+    MAPF_ASSERT(keyword == "height");
     graphStream >> m_Height;
 
     graphStream >> keyword;
-    ASSERT(keyword == "width");
+    MAPF_ASSERT(keyword == "width");
     graphStream >> m_Width;
 
     graphStream >> keyword;
-    ASSERT(keyword == "map");
+    MAPF_ASSERT(keyword == "map");
 
     m_Vertices.reserve(m_Width * m_Height);
     std::string line;
@@ -32,7 +30,7 @@ mapf::GridGraph::GridGraph(std::istream& graphStream)
         if (line.empty()) {
             continue;
         }
-        ASSERT(line.length() == m_Width);
+        MAPF_ASSERT(line.length() == m_Width);
 
         for (const auto& vertexChar : line) {
             switch (vertexChar) {
@@ -48,10 +46,10 @@ mapf::GridGraph::GridGraph(std::istream& graphStream)
                 m_Vertices.emplace_back(VertexType::OCCUPIED);
                 break;
             default:
-                ASSERT(false);
+                MAPF_ASSERT(false);
             }
         }
     }
 
-    ASSERT(m_Vertices.size() == m_Width * m_Height);
+    MAPF_ASSERT(m_Vertices.size() == m_Width * m_Height);
 }
