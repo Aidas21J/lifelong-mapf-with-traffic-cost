@@ -3,4 +3,9 @@ project(lifelong_mapf_with_traffic_cost)
 
 set(CMAKE_CXX_STANDARD 20)
 
-add_executable(lifelong_mapf_with_traffic_cost main.cpp)
+add_executable(lifelong_mapf_with_traffic_cost main.cpp
+        src/GridGraph.cpp
+        src/AStarSolver.cpp
+)
+
+target_include_directories(lifelong_mapf_with_traffic_cost PRIVATE inc)
