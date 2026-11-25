@@ -1,6 +1,6 @@
-#include "GridGraph.hpp"
+#include "../inc/GridGraph.hpp"
 
-#include "Assert.hpp"
+#include "../inc/Assert.hpp"
 
 mapf::GridGraph::GridGraph(std::istream& graphStream)
     : m_Width(0),

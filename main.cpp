@@ -1,7 +1,8 @@
 #include <iostream>
 #include <sstream>
 
-#include "src/GridGraph.hpp"
+#include "inc/GridGraph.hpp"
+#include "inc/AStarSolver.hpp"
 
 int main() {
     std::istringstream graphStream(R""""(
@@ -47,4 +48,13 @@ map
 
     std::cout << "Width:  " << gg.width() << std::endl;
     std::cout << "Height: " << gg.height() << std::endl;
+
+    const auto solution = mapf::AStarSolver::findShortestPath(gg, 33, 63);
+
+    for (const auto& step : solution) {
+        std::cout
+            << step << ' '
+            << '(' << gg.vertex(step).x << ", " << gg.vertex(step).y << ')'
+            << std::endl;
+    }
 }
