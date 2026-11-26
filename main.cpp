@@ -67,6 +67,7 @@ map
     {
         std::cout << "\n\n";
         std::cout << "PIBT example:\n";
+        constexpr size_t tMax = 100;
         const std::vector starts = {
             gg.vertex(mapf::VertexCoords(1, 1)),
             gg.vertex(mapf::VertexCoords(4, 1)),
@@ -77,7 +78,7 @@ map
         };
         mapf::PIBTSolver solver(gg, starts, goals);
 
-        for (size_t t = 1; !solver.allGoalsReached(); ++t) {
+        for (size_t t = 1; t < tMax; ++t) {
             solver.planNext();
 
             const auto aCoords = gg.coords(solver.paths()[0].back());
@@ -87,6 +88,8 @@ map
                 << " (" << aCoords.x << ", " << aCoords.y << ") "
                 << " (" << bCoords.x << ", " << bCoords.y << ") "
                 << std::endl;
+
+            solver.assignTasksForFinishedAgents();
         }
     }
 }

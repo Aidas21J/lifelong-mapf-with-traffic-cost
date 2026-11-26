@@ -2,6 +2,8 @@
 
 #include "Assert.hpp"
 
+#include <algorithm>
+
 namespace mapf {
 
 GridGraph::GridGraph(std::istream& graphStream)
@@ -125,6 +127,20 @@ uint32_t GridGraph::heuristic(const VertexCoords from,
                               const VertexCoords to) {
     return (from.x < to.x ? to.x - from.x : from.x - to.x)
            + (from.y < to.y ? to.y - from.y : from.y - to.y);
+}
+
+
+std::vector<Vertex> GridGraph::vertices() const {
+    std::vector<Vertex> vertices = {};
+    vertices.reserve(m_Vertices.size());
+
+    for (Vertex v = 0; v < m_Vertices.size(); ++v) {
+        if (m_Vertices[v] == VertexType::FREE) {
+            vertices.emplace_back(v);
+        }
+    }
+
+    return vertices;
 }
 
 }

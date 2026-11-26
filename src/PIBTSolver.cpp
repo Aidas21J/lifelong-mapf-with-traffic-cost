@@ -4,6 +4,7 @@
 #include "Assert.hpp"
 
 #include <algorithm>
+#include <random>
 #include <ranges>
 
 namespace mapf {
@@ -69,6 +70,34 @@ bool PIBTSolver::allGoalsReached() const {
         [&](const Agent& a) {
             return m_Paths[a][m_Timestep] == m_Goals[a];;
         });
+}
+
+
+void PIBTSolver::assignTasksForFinishedAgents() {
+    const auto vertices = m_Graph.vertices();
+    std::random_device rd;
+    std::mt19937 gen(rd());
+
+    for (const auto& a : m_Agents) {
+        if (m_Paths[a][m_Timestep] != m_Goals[a]) {
+            continue;
+        }
+
+        std::vector<Vertex> potentialGoals = {};
+        potentialGoals.reserve(vertices.size());
+
+        for (const auto& v : vertices) {
+            if (std::ranges::find(m_Goals, v) == m_Goals.end()) {
+                potentialGoals.emplace_back(v);
+            }
+        }
+
+        std::uniform_int_distribution<std::size_t> dist(
+            0,
+            potentialGoals.size() - 1);
+
+        m_Goals[a] = potentialGoals[dist(gen)];
+    }
 }
 
 

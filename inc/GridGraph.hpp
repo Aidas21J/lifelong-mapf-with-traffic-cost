@@ -37,6 +37,8 @@ public:
 
     [[nodiscard]] static uint32_t heuristic(VertexCoords from, VertexCoords to);
 
+    [[nodiscard]] std::vector<Vertex> vertices() const;
+
 private:
     enum class VertexType : uint8_t {
         FREE = 0,

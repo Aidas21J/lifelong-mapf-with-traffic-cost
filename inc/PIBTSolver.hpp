@@ -25,6 +25,8 @@ public:
 
     [[nodiscard]] bool allGoalsReached() const;
 
+    void assignTasksForFinishedAgents();
+
 private:
     [[nodiscard]] bool pibt(Agent ai, std::optional<Agent> aj = std::nullopt);
 
