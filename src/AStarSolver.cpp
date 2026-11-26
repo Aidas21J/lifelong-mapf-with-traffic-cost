@@ -94,20 +94,20 @@ std::vector<Vertex> AStarSolver::findShortestPath(
             const size_t tentativeG =
                 gScores.at(currentNode.vertexId) + neighbour.distance;
 
-            if (tentativeG < gScoreOf(gScores, neighbour.neighbour)) {
-                auto fIt = fScores.find(neighbour.neighbour);
+            if (tentativeG < gScoreOf(gScores, neighbour.vertex)) {
+                auto fIt = fScores.find(neighbour.vertex);
                 if (fIt != fScores.end()) {
-                    openSet.erase(Node{neighbour.neighbour, fIt->second});
+                    openSet.erase(Node{neighbour.vertex, fIt->second});
                 }
 
                 const size_t f = tentativeG + GridGraph::heuristic(
-                                     graph.coords(neighbour.neighbour),
+                                     graph.coords(neighbour.vertex),
                                      endCoords);
 
-                cameFrom[neighbour.neighbour] = currentNode.vertexId;
-                gScores[neighbour.neighbour] = tentativeG;
-                fScores[neighbour.neighbour] = f;
-                openSet.insert(Node{neighbour.neighbour, f});
+                cameFrom[neighbour.vertex] = currentNode.vertexId;
+                gScores[neighbour.vertex] = tentativeG;
+                fScores[neighbour.vertex] = f;
+                openSet.insert(Node{neighbour.vertex, f});
             }
         }
     }

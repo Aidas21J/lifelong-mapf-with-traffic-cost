@@ -14,7 +14,7 @@ struct VertexCoords {
 };
 
 struct Neighbour {
-    Vertex neighbour;
+    Vertex vertex;
     uint64_t distance;
 };
 
@@ -28,6 +28,8 @@ public:
     [[nodiscard]] const uint32_t& height() const { return m_Height; }
 
     [[nodiscard]] VertexCoords coords(Vertex vertex) const;
+
+    [[nodiscard]] Vertex vertex(VertexCoords coords) const;
 
     [[nodiscard]] size_t neighbours(
         Vertex vertex,

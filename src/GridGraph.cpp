@@ -69,6 +69,14 @@ VertexCoords GridGraph::coords(const Vertex vertex) const {
 }
 
 
+Vertex GridGraph::vertex(VertexCoords coords) const {
+    MAPF_ASSERT(coords.x < m_Width);
+    MAPF_ASSERT(coords.y < m_Height);
+
+    return coords.y * m_Width + coords.x;
+}
+
+
 size_t GridGraph::neighbours(
     Vertex vertex,
     std::array<Neighbour, 4>& neighbours) const {
@@ -80,7 +88,7 @@ size_t GridGraph::neighbours(
     if (vertexCoords.x > 0
         && m_Vertices[vertex - 1] == VertexType::FREE) {
         neighbours[neighbourCount++] = Neighbour{
-            .neighbour = vertex - 1,
+            .vertex = vertex - 1,
             .distance = 1,
         };
     }
@@ -88,7 +96,7 @@ size_t GridGraph::neighbours(
     if (vertexCoords.y > 0
         && m_Vertices[vertex - m_Width] == VertexType::FREE) {
         neighbours[neighbourCount++] = Neighbour{
-            .neighbour = vertex - m_Width,
+            .vertex = vertex - m_Width,
             .distance = 1,
         };
     }
@@ -96,7 +104,7 @@ size_t GridGraph::neighbours(
     if (vertexCoords.x + 1 < m_Width
         && m_Vertices[vertex + 1] == VertexType::FREE) {
         neighbours[neighbourCount++] = Neighbour{
-            .neighbour = vertex + 1,
+            .vertex = vertex + 1,
             .distance = 1,
         };
     }
@@ -104,7 +112,7 @@ size_t GridGraph::neighbours(
     if (vertexCoords.y + 1 < m_Height
         && m_Vertices[vertex + m_Width] == VertexType::FREE) {
         neighbours[neighbourCount++] = Neighbour{
-            .neighbour = vertex + m_Width,
+            .vertex = vertex + m_Width,
             .distance = 1,
         };
     }
