@@ -32,6 +32,8 @@ public:
 
     [[nodiscard]] bool allGoalsReached() const;
 
+    [[nodiscard]] bool anyGoalsReached() const;
+
     void assignTasksForFinishedAgents();
 
     [[nodiscard]] uint64_t tasksFinished() const {

@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <ranges>
+#include <unordered_set>
 
 namespace mapf {
 
@@ -119,24 +120,68 @@ bool PIBTSolver::allGoalsReached() const {
         });
 }
 
+
+bool PIBTSolver::anyGoalsReached() const {
+    MAPF_ASSERT(
+        std::ranges::all_of(
+            m_Agents,
+            [&](const Agent& a) {
+                return m_Paths[a].size() == m_Timestep + 1;
+            })
+        );
+
+    return std::ranges::any_of(
+        m_Agents,
+        [&](const Agent& a) {
+            return m_Paths[a][m_Timestep] == m_Goals[a];
+        });
+}
+
+
 void PIBTSolver::assignTasksForFinishedAgents() {
-    const auto vertices = m_Graph.vertices();
+    if (!this->anyGoalsReached()) {
+        return;
+    }
+
+    const std::vector vertices = m_Graph.vertices();
+    const std::size_t n = vertices.size();
+
+    std::unordered_set activeGoals(m_Goals.begin(), m_Goals.end());
 
     for (const auto& a : m_Agents) {
         if (m_Paths[a][m_Timestep] != m_Goals[a]) {
             continue;
         }
 
-        std::vector<Vertex> potentialGoals = {};
-        potentialGoals.reserve(vertices.size());
+        Vertex newGoal = m_Goals[a];
+        bool found = false;
 
-        for (const auto& v : vertices) {
-            if (std::ranges::find(m_Goals, v) == m_Goals.end()) {
-                potentialGoals.emplace_back(v);
+        for (uint16_t tries = 0; tries < 32; ++tries) {
+            if (const Vertex candidate = vertices[m_Generator() % n];
+                !activeGoals.contains(candidate)) {
+                newGoal = candidate;
+                found = true;
+                break;
             }
         }
 
-        m_Goals[a] = potentialGoals[m_Generator() % potentialGoals.size()];
+        if (!found) {
+            std::vector<Vertex> potentialGoals;
+            potentialGoals.reserve(n - activeGoals.size());
+            for (const auto& v : vertices) {
+                if (!activeGoals.contains(v)) {
+                    potentialGoals.emplace_back(v);
+                }
+            }
+
+            if (!potentialGoals.empty()) {
+                newGoal = potentialGoals[m_Generator() % potentialGoals.size()];
+            }
+        }
+
+        activeGoals.erase(m_Goals[a]);
+        m_Goals[a] = newGoal;
+        activeGoals.insert(newGoal);
     }
 }
 

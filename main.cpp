@@ -15,6 +15,7 @@ int main() {
     std::cout << "Height: " << gg.height() << std::endl;
 
     {
+        Timer outer("Total");
         std::cout << "\n\n";
         std::cout << "PIBT example:\n";
         constexpr uint32_t seed = 42;
@@ -25,12 +26,17 @@ int main() {
         double totalThroughput = 0.0;
         double totalTime = 0.0;
         for (size_t t = 0; t < tMax; ++t) {
-            Timer inner("Iteration " + std::to_string(t + 1));
+            std::cout << "Iteration: " << t << '\n';
+
+            Timer inner;
 
             solver.planNext();
 
-            totalTime += 1e-3 * inner.getMicros();
-            totalThroughput += static_cast<double>(solver.tasksFinished());
+            totalTime += 1e-3 * inner.micros();
+
+            const auto throughput = solver.tasksFinished();
+            std::cout << throughput << "\n";
+            totalThroughput += static_cast<double>(throughput);
 
             solver.assignTasksForFinishedAgents();
         }

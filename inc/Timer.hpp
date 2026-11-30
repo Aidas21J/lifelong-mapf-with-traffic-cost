@@ -6,22 +6,30 @@
 
 class Timer {
 public:
-    explicit Timer(std::string name = "Elapsed")
-        : m_Name(std::move(name)),
+    Timer()
+        : m_Name(std::string("")),
+          m_PrintOnDestruction(false),
           m_Start(std::chrono::high_resolution_clock::now()) {
     }
 
-    [[nodiscard]] uint32_t getMicros() const {
+    explicit Timer(std::string name)
+        : m_Name(std::move(name)),
+          m_PrintOnDestruction(true),
+          m_Start(std::chrono::high_resolution_clock::now()) {
+    }
+
+    [[nodiscard]] uint32_t micros() const {
         const auto end = std::chrono::high_resolution_clock::now();
         return std::chrono::duration_cast<std::chrono::milliseconds>(
             end - m_Start).count();
     }
 
     ~Timer() {
-        const auto end = std::chrono::high_resolution_clock::now();
-        const auto us = std::chrono::duration_cast<std::chrono::milliseconds>(
-            end - m_Start).count();
+        if (!m_PrintOnDestruction) {
+            return;
+        }
 
+        const auto us = this->micros();
         std::cout
             << m_Name << ": "
             << static_cast<double>(us) * 1e-3 << " ms / "
@@ -30,5 +38,6 @@ public:
 
 private:
     std::string m_Name;
+    bool m_PrintOnDestruction;
     std::chrono::time_point<std::chrono::high_resolution_clock> m_Start;
 };
