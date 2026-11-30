@@ -5,6 +5,8 @@
 #include "AStarSolver.hpp"
 #include "PIBTSolver.hpp"
 
+#include "Timer.hpp"
+
 int main() {
     std::istringstream graphStream(R""""(
 type octile
@@ -50,7 +52,7 @@ map
     std::cout << "Width:  " << gg.width() << std::endl;
     std::cout << "Height: " << gg.height() << std::endl;
 
-    {
+    if (false) {
         std::cout << "\n\n";
         std::cout << "A* example:\n";
         const auto solution = mapf::AStarSolver::findShortestPath(gg, 33, 63);
@@ -65,24 +67,18 @@ map
     }
 
     {
+        Timer outer("Total");
         std::cout << "\n\n";
         std::cout << "PIBT example:\n";
         constexpr uint32_t seed = 42;
-        constexpr size_t agentCount = 2;
+        constexpr size_t agentCount = 10;
         constexpr size_t tMax = 100;
         mapf::PIBTSolver solver(gg, agentCount, seed);
 
         for (size_t t = 0; t < tMax; ++t) {
+            Timer inner("Iteration " + std::to_string(t + 1));
+
             solver.planNext();
-
-            const auto [ax, ay] = gg.coords(solver.paths()[0].back());
-            const auto [bx, by] = gg.coords(solver.paths()[1].back());
-            std::cout
-                << t + 1
-                << " (" << ax << ", " << ay << ") "
-                << " (" << bx << ", " << by << ") "
-                << std::endl;
-
             solver.assignTasksForFinishedAgents();
         }
     }
