@@ -67,26 +67,20 @@ map
     {
         std::cout << "\n\n";
         std::cout << "PIBT example:\n";
+        constexpr uint32_t seed = 42;
+        constexpr size_t agentCount = 2;
         constexpr size_t tMax = 100;
-        const std::vector starts = {
-            gg.vertex(mapf::VertexCoords(1, 1)),
-            gg.vertex(mapf::VertexCoords(4, 1)),
-        };
-        const std::vector goals = {
-            gg.vertex(mapf::VertexCoords(2, 8)),
-            gg.vertex(mapf::VertexCoords(1, 8)),
-        };
-        mapf::PIBTSolver solver(gg, starts, goals);
+        mapf::PIBTSolver solver(gg, agentCount, seed);
 
-        for (size_t t = 1; t < tMax; ++t) {
+        for (size_t t = 0; t < tMax; ++t) {
             solver.planNext();
 
-            const auto aCoords = gg.coords(solver.paths()[0].back());
-            const auto bCoords = gg.coords(solver.paths()[1].back());
+            const auto [ax, ay] = gg.coords(solver.paths()[0].back());
+            const auto [bx, by] = gg.coords(solver.paths()[1].back());
             std::cout
-                << t
-                << " (" << aCoords.x << ", " << aCoords.y << ") "
-                << " (" << bCoords.x << ", " << bCoords.y << ") "
+                << t + 1
+                << " (" << ax << ", " << ay << ") "
+                << " (" << bx << ", " << by << ") "
                 << std::endl;
 
             solver.assignTasksForFinishedAgents();

@@ -3,6 +3,7 @@
 #include "GridGraph.hpp"
 
 #include <optional>
+#include <random>
 
 namespace mapf {
 
@@ -14,8 +15,13 @@ public:
     PIBTSolver() = delete;
 
     PIBTSolver(GridGraph graph,
+               size_t agentCount,
+               uint32_t seed = std::random_device{}());
+
+    PIBTSolver(GridGraph graph,
                const std::vector<Vertex>& starts,
-               const std::vector<Vertex>& goals);
+               std::vector<Vertex> goals,
+               uint32_t seed = std::random_device{}());
 
     [[nodiscard]] const std::vector<std::vector<Vertex> >& paths() const {
         return m_Paths;
@@ -34,7 +40,10 @@ private:
         Vertex vertex,
         size_t timestep) const;
 
+private:
     size_t m_Timestep = 0;
+
+    std::mt19937 m_Generator;
 
     GridGraph m_Graph;
 

@@ -4,32 +4,79 @@
 #include "Assert.hpp"
 
 #include <algorithm>
-#include <random>
 #include <ranges>
 
 namespace mapf {
-PIBTSolver::PIBTSolver(GridGraph graph,
-                       const std::vector<Vertex>& starts,
-                       const std::vector<Vertex>& goals)
-    : m_Graph(std::move(graph)),
-      m_Goals(goals) {
-    const uint32_t agentCount = starts.size();
-    MAPF_ASSERT(m_Goals.size() == agentCount);
 
-    m_Agents.reserve(agentCount);
-    m_InitialPriorities.reserve(agentCount);
-    m_Paths.reserve(agentCount);
+namespace {
 
+std::vector<Agent> generateAgents(const size_t agentCount) {
+    std::vector<Agent> agents;
+    agents.reserve(agentCount);
+    for (Agent a = 0; a < agentCount; ++a) {
+        agents.emplace_back(a);
+    }
+
+    return agents;
+}
+
+
+std::vector<AgentPriority> generatePriorities(const size_t agentCount) {
+    std::vector<AgentPriority> priorities;
+    priorities.reserve(agentCount);
     for (Agent a = 0; a < agentCount; ++a) {
         const AgentPriority priority = static_cast<AgentPriority>(a)
                                        / static_cast<AgentPriority>(agentCount);
 
-        m_Agents.emplace_back(a);
-        m_Paths.emplace_back(std::vector{starts[a]});
-        m_InitialPriorities.emplace_back(priority);
+        priorities.emplace_back(priority);
     }
 
-    m_CurrentPriorities = m_InitialPriorities;
+    return priorities;
+}
+
+}
+
+
+PIBTSolver::PIBTSolver(GridGraph graph,
+                       const size_t agentCount,
+                       const uint32_t seed)
+    : m_Generator(seed),
+      m_Graph(std::move(graph)),
+      m_Agents(generateAgents(agentCount)),
+      m_InitialPriorities(generatePriorities(agentCount)),
+      m_CurrentPriorities(m_InitialPriorities) {
+    std::vector<Vertex> vertices = m_Graph.vertices();
+    MAPF_ASSERT(vertices.size() >= agentCount);
+
+    std::ranges::shuffle(vertices, m_Generator);
+    m_Paths.reserve(agentCount);
+    for (Agent a = 0; a < agentCount; ++a) {
+        m_Paths.emplace_back(std::vector{vertices[a]});
+    }
+
+    std::ranges::shuffle(vertices, m_Generator);
+    vertices.resize(agentCount);
+    m_Goals = std::move(vertices);
+}
+
+
+PIBTSolver::PIBTSolver(GridGraph graph,
+                       const std::vector<Vertex>& starts,
+                       std::vector<Vertex> goals,
+                       const uint32_t seed)
+    : m_Generator(seed),
+      m_Graph(std::move(graph)),
+      m_Agents(generateAgents(starts.size())),
+      m_Goals(std::move(goals)),
+      m_InitialPriorities(generatePriorities(starts.size())),
+      m_CurrentPriorities(m_InitialPriorities) {
+    const uint32_t agentCount = starts.size();
+    MAPF_ASSERT(m_Goals.size() == agentCount);
+
+    m_Paths.reserve(agentCount);
+    for (Agent a = 0; a < agentCount; ++a) {
+        m_Paths.emplace_back(std::vector{starts[a]});
+    }
 }
 
 void PIBTSolver::planNext() {
@@ -55,7 +102,6 @@ void PIBTSolver::planNext() {
     ++m_Timestep;
 }
 
-
 bool PIBTSolver::allGoalsReached() const {
     MAPF_ASSERT(
         std::ranges::all_of(
@@ -72,11 +118,8 @@ bool PIBTSolver::allGoalsReached() const {
         });
 }
 
-
 void PIBTSolver::assignTasksForFinishedAgents() {
     const auto vertices = m_Graph.vertices();
-    std::random_device rd;
-    std::mt19937 gen(rd());
 
     for (const auto& a : m_Agents) {
         if (m_Paths[a][m_Timestep] != m_Goals[a]) {
@@ -92,14 +135,9 @@ void PIBTSolver::assignTasksForFinishedAgents() {
             }
         }
 
-        std::uniform_int_distribution<std::size_t> dist(
-            0,
-            potentialGoals.size() - 1);
-
-        m_Goals[a] = potentialGoals[dist(gen)];
+        m_Goals[a] = potentialGoals[m_Generator() % potentialGoals.size()];
     }
 }
-
 
 bool PIBTSolver::pibt(const Agent ai,
                       const std::optional<Agent> aj) {
