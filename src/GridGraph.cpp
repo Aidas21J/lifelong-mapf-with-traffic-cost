@@ -41,6 +41,7 @@ GridGraph::GridGraph(std::istream& graphStream)
             case '.':
             case 'G':
             case 'S':
+            case 'E':
                 m_Vertices.emplace_back(VertexType::FREE);
                 break;
             case '@':
@@ -71,7 +72,7 @@ VertexCoords GridGraph::coords(const Vertex vertex) const {
 }
 
 
-Vertex GridGraph::vertex(VertexCoords coords) const {
+Vertex GridGraph::vertex(const VertexCoords coords) const {
     MAPF_ASSERT(coords.x < m_Width);
     MAPF_ASSERT(coords.y < m_Height);
 
@@ -80,39 +81,35 @@ Vertex GridGraph::vertex(VertexCoords coords) const {
 
 
 size_t GridGraph::neighbours(
-    Vertex vertex,
+    const Vertex vertex,
     std::array<Neighbour, 4>& neighbours) const {
     MAPF_ASSERT(vertex < m_Width * m_Height);
 
-    const VertexCoords vertexCoords = this->coords(vertex);
+    const auto [x, y] = this->coords(vertex);
     size_t neighbourCount = 0;
 
-    if (vertexCoords.x > 0
-        && m_Vertices[vertex - 1] == VertexType::FREE) {
+    if (x > 0 && m_Vertices[vertex - 1] == VertexType::FREE) {
         neighbours[neighbourCount++] = Neighbour{
             .vertex = vertex - 1,
             .distance = 1,
         };
     }
 
-    if (vertexCoords.y > 0
-        && m_Vertices[vertex - m_Width] == VertexType::FREE) {
+    if (y > 0 && m_Vertices[vertex - m_Width] == VertexType::FREE) {
         neighbours[neighbourCount++] = Neighbour{
             .vertex = vertex - m_Width,
             .distance = 1,
         };
     }
 
-    if (vertexCoords.x + 1 < m_Width
-        && m_Vertices[vertex + 1] == VertexType::FREE) {
+    if (x + 1 < m_Width && m_Vertices[vertex + 1] == VertexType::FREE) {
         neighbours[neighbourCount++] = Neighbour{
             .vertex = vertex + 1,
             .distance = 1,
         };
     }
 
-    if (vertexCoords.y + 1 < m_Height
-        && m_Vertices[vertex + m_Width] == VertexType::FREE) {
+    if (y + 1 < m_Height && m_Vertices[vertex + m_Width] == VertexType::FREE) {
         neighbours[neighbourCount++] = Neighbour{
             .vertex = vertex + m_Width,
             .distance = 1,

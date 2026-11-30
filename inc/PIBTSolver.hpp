@@ -1,5 +1,6 @@
 #pragma once
 
+#include "DistanceTable.hpp"
 #include "GridGraph.hpp"
 
 #include <optional>
@@ -33,6 +34,15 @@ public:
 
     void assignTasksForFinishedAgents();
 
+    [[nodiscard]] uint64_t tasksFinished() const {
+        uint64_t tasksFinished = 0;
+        for (const auto& a : m_Agents) {
+            tasksFinished
+                += static_cast<uint64_t>(m_Paths[a].back() == m_Goals[a]);
+        }
+        return tasksFinished;
+    }
+
 private:
     [[nodiscard]] bool pibt(Agent ai, std::optional<Agent> aj = std::nullopt);
 
@@ -46,6 +56,7 @@ private:
     std::mt19937 m_Generator;
 
     GridGraph m_Graph;
+    DistanceTable m_DistanceTable;
 
     std::vector<Agent> m_Agents;
     std::vector<Vertex> m_Goals;

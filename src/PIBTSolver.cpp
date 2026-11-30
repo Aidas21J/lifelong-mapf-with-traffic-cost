@@ -1,6 +1,5 @@
 #include "PIBTSolver.hpp"
 
-#include "AStarSolver.hpp"
 #include "Assert.hpp"
 
 #include <algorithm>
@@ -42,6 +41,7 @@ PIBTSolver::PIBTSolver(GridGraph graph,
                        const uint32_t seed)
     : m_Generator(seed),
       m_Graph(std::move(graph)),
+      m_DistanceTable(m_Graph),
       m_Agents(generateAgents(agentCount)),
       m_InitialPriorities(generatePriorities(agentCount)),
       m_CurrentPriorities(m_InitialPriorities) {
@@ -66,6 +66,7 @@ PIBTSolver::PIBTSolver(GridGraph graph,
                        const uint32_t seed)
     : m_Generator(seed),
       m_Graph(std::move(graph)),
+      m_DistanceTable(m_Graph),
       m_Agents(generateAgents(starts.size())),
       m_Goals(std::move(goals)),
       m_InitialPriorities(generatePriorities(starts.size())),
@@ -114,7 +115,7 @@ bool PIBTSolver::allGoalsReached() const {
     return std::ranges::all_of(
         m_Agents,
         [&](const Agent& a) {
-            return m_Paths[a][m_Timestep] == m_Goals[a];;
+            return m_Paths[a][m_Timestep] == m_Goals[a];
         });
 }
 
@@ -147,23 +148,17 @@ bool PIBTSolver::pibt(const Agent ai,
 
     std::array<Neighbour, 5> nextVertices = {};
     std::ranges::copy(neighbours, nextVertices.begin());
-    nextVertices[neighbourCount] = Neighbour{m_Paths[ai][m_Timestep], 0};
+    nextVertices[neighbourCount] = Neighbour{
+        .vertex = m_Paths[ai][m_Timestep],
+        .distance = 0,
+    };
     const size_t nextVerticesCount = neighbourCount + 1;
 
     std::sort(nextVertices.begin(),
               nextVertices.begin() + nextVerticesCount,
               [&](const Neighbour& a, const Neighbour& b) {
-                  const auto d1
-                      = AStarSolver::findShortestPath(
-                          m_Graph, a.vertex, m_Goals[ai])
-                      .size();
-                  const auto d2
-                      = AStarSolver::findShortestPath(
-                          m_Graph,
-                          b.vertex,
-                          m_Goals[ai])
-                      .size();
-                  return d1 < d2;
+                  return m_DistanceTable.aIsCloserToGoalThanB(
+                      a.vertex, b.vertex, m_Goals[ai]);
               });
 
     for (uint32_t i = 0; i < nextVerticesCount; ++i) {
@@ -197,8 +192,8 @@ bool PIBTSolver::pibt(const Agent ai,
 }
 
 std::vector<Agent>::const_iterator PIBTSolver::findVertexConflict(
-    Vertex vertex,
-    size_t timestep) const {
+    const Vertex vertex,
+    const size_t timestep) const {
     return std::ranges::find_if(
         m_Agents,
         [&](const Agent& a) {

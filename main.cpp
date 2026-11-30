@@ -2,7 +2,6 @@
 #include <fstream>
 
 #include "GridGraph.hpp"
-#include "AStarSolver.hpp"
 #include "PIBTSolver.hpp"
 
 #include "Timer.hpp"
@@ -15,34 +14,29 @@ int main() {
     std::cout << "Width:  " << gg.width() << std::endl;
     std::cout << "Height: " << gg.height() << std::endl;
 
-    if (false) {
-        std::cout << "\n\n";
-        std::cout << "A* example:\n";
-        const auto solution = mapf::AStarSolver::findShortestPath(gg, 33, 63);
-
-        for (const auto& step : solution) {
-            const auto coords = gg.coords(step);
-            std::cout
-                << step << ' '
-                << '(' << coords.x << ", " << coords.y << ')'
-                << std::endl;
-        }
-    }
-
     {
-        Timer outer("Total");
         std::cout << "\n\n";
         std::cout << "PIBT example:\n";
         constexpr uint32_t seed = 42;
-        constexpr size_t agentCount = 10;
+        constexpr size_t agentCount = 2000;
         constexpr size_t tMax = 100;
         mapf::PIBTSolver solver(gg, agentCount, seed);
 
+        double totalThroughput = 0.0;
+        double totalTime = 0.0;
         for (size_t t = 0; t < tMax; ++t) {
             Timer inner("Iteration " + std::to_string(t + 1));
 
             solver.planNext();
+
+            totalTime += 1e-3 * inner.getMicros();
+            totalThroughput += static_cast<double>(solver.tasksFinished());
+
             solver.assignTasksForFinishedAgents();
         }
+
+        std::cout << "\n\n";
+        std::cout << "Avg. throughput: " << totalThroughput / tMax << std::endl;
+        std::cout << "Avg. time: " << totalTime / tMax << " ms" << std::endl;
     }
 }

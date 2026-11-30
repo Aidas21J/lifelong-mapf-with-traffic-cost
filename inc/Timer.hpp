@@ -6,9 +6,15 @@
 
 class Timer {
 public:
-    Timer(std::string name = "Elapsed")
+    explicit Timer(std::string name = "Elapsed")
         : m_Name(std::move(name)),
           m_Start(std::chrono::high_resolution_clock::now()) {
+    }
+
+    [[nodiscard]] uint32_t getMicros() const {
+        const auto end = std::chrono::high_resolution_clock::now();
+        return std::chrono::duration_cast<std::chrono::milliseconds>(
+            end - m_Start).count();
     }
 
     ~Timer() {
