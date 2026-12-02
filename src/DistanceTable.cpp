@@ -42,16 +42,8 @@ const std::vector<Distance>& DistanceTable::getTable(Vertex goal) {
 }
 
 
-Distance DistanceTable::getDistance(const Vertex from, const Vertex to) {
+Distance DistanceTable::distance(const Vertex from, const Vertex to) {
     return getTable(to)[from];
-}
-
-
-bool DistanceTable::aIsCloserToGoalThanB(const Vertex a,
-                                         const Vertex b,
-                                         const Vertex goal) {
-    const std::vector<Vertex>& table = getTable(goal);
-    return table[a] < table[b];
 }
 
 

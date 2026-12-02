@@ -42,7 +42,7 @@ int main() {
             throughput += static_cast<double>(solver.tasksFinished());
             solver.assignTasksForFinishedAgents();
 
-            response += inner.millis();
+            response += inner.micros();
         }
 
         throughput /= measuredRounds;
@@ -50,7 +50,7 @@ int main() {
 
         std::cout
             << "Avg. throughput: " << throughput << std::endl
-            << "Avg. response: " << response << " ms" << std::endl
+            << "Avg. response: " << 1e-3 * response << " ms" << std::endl
             << std::endl;
     }
 }

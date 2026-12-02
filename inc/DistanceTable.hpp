@@ -15,9 +15,7 @@ public:
 
     [[nodiscard]] const std::vector<Distance>& getTable(Vertex goal);
 
-    [[nodiscard]] Distance getDistance(Vertex from, Vertex to);
-
-    [[nodiscard]] bool aIsCloserToGoalThanB(Vertex a, Vertex b, Vertex goal);
+    [[nodiscard]] Distance distance(Vertex from, Vertex to);
 
     void clearCache();
 

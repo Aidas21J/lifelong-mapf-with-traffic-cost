@@ -45,7 +45,8 @@ PIBTSolver::PIBTSolver(GridGraph graph,
       m_DistanceTable(m_Graph),
       m_Agents(generateAgents(agentCount)),
       m_InitialPriorities(generatePriorities(agentCount)),
-      m_CurrentPriorities(m_InitialPriorities) {
+      m_CurrentPriorities(m_InitialPriorities),
+      m_OccupationTable(m_Graph.vertexCount()) {
     std::vector<Vertex> vertices = m_Graph.vertices();
     MAPF_ASSERT(vertices.size() >= agentCount);
 
@@ -71,7 +72,8 @@ PIBTSolver::PIBTSolver(GridGraph graph,
       m_Agents(generateAgents(starts.size())),
       m_Goals(std::move(goals)),
       m_InitialPriorities(generatePriorities(starts.size())),
-      m_CurrentPriorities(m_InitialPriorities) {
+      m_CurrentPriorities(m_InitialPriorities),
+      m_OccupationTable(m_Graph.vertexCount()) {
     const uint32_t agentCount = starts.size();
     MAPF_ASSERT(m_Goals.size() == agentCount);
 
@@ -81,7 +83,23 @@ PIBTSolver::PIBTSolver(GridGraph graph,
     }
 }
 
+
+const std::vector<std::vector<Vertex> >& PIBTSolver::paths() const {
+    return m_Paths;
+}
+
+
 void PIBTSolver::planNext() {
+    MAPF_ASSERT(m_OccupationTable.noOccupiedNow());
+    MAPF_ASSERT(m_OccupationTable.noOccupiedNext());
+    MAPF_ASSERT(std::ranges::all_of(m_Agents, [&](const Agent& a) {
+        return m_Paths[a][m_Timestep] != m_Goals[a];
+    }));
+
+    for (const auto& a : m_Agents) {
+        m_OccupationTable.occupyNow(m_Paths[a][m_Timestep], a);
+    }
+
     for (const auto& a : m_Agents) {
         MAPF_ASSERT(m_Timestep < m_Paths[a].size());
         m_CurrentPriorities[a] = m_Paths[a][m_Timestep] == m_Goals[a]
@@ -101,23 +119,18 @@ void PIBTSolver::planNext() {
         }
     }
 
+    MAPF_ASSERT(std::ranges::all_of(m_Agents, [&](const Agent& a) {
+        m_OccupationTable.agentNextOccupying(m_Paths[a][m_Timestep + 1]) == a;
+    }));
+
+    for (const auto& a : m_Agents) {
+        m_OccupationTable.freeNow(m_Paths[a][m_Timestep]);
+        m_OccupationTable.freeNext(m_Paths[a][m_Timestep + 1]);
+    }
+    MAPF_ASSERT(m_OccupationTable.noOccupiedNow());
+    MAPF_ASSERT(m_OccupationTable.noOccupiedNext());
+
     ++m_Timestep;
-}
-
-bool PIBTSolver::allGoalsReached() const {
-    MAPF_ASSERT(
-        std::ranges::all_of(
-            m_Agents,
-            [&](const Agent& a) {
-                return m_Paths[a].size() == m_Timestep + 1;
-            })
-        );
-
-    return std::ranges::all_of(
-        m_Agents,
-        [&](const Agent& a) {
-            return m_Paths[a][m_Timestep] == m_Goals[a];
-        });
 }
 
 
@@ -185,11 +198,21 @@ void PIBTSolver::assignTasksForFinishedAgents() {
     }
 }
 
+
+uint64_t PIBTSolver::tasksFinished() const {
+    uint64_t tasksFinished = 0;
+    for (const auto& a : m_Agents) {
+        tasksFinished += static_cast<uint64_t>(m_Paths[a].back() == m_Goals[a]);
+    }
+    return tasksFinished;
+}
+
+
 bool PIBTSolver::pibt(const Agent ai,
                       const std::optional<Agent> aj) {
     std::array<Vertex, 5> closedNeighbourhoodBuffer = {};
     const size_t closedNeighbourhoodSize
-        = m_Graph.closedNeighbourhood(m_Paths[ai].back(),
+        = m_Graph.closedNeighbourhood(m_Paths[ai][m_Timestep],
                                       closedNeighbourhoodBuffer);
 
     const std::span<Vertex> closedNeighbourhood
@@ -198,12 +221,25 @@ bool PIBTSolver::pibt(const Agent ai,
     std::ranges::sort(
         closedNeighbourhood,
         [&](const Vertex& a, const Vertex& b) {
-            return m_DistanceTable.aIsCloserToGoalThanB(
-                a, b, m_Goals[ai]);
+            if (const Distance
+                    da = m_DistanceTable.distance(a, m_Goals[ai]),
+                    db = m_DistanceTable.distance(b, m_Goals[ai]);
+                da != db) {
+                return da < db;
+            }
+
+            if (const bool
+                    oa = m_OccupationTable.occupiedNow(a),
+                    ob = m_OccupationTable.occupiedNow(b);
+                oa != ob) {
+                return !oa;
+            }
+
+            return false;
         });
 
     for (const Vertex v : closedNeighbourhood) {
-        if (this->findVertexConflict(v, m_Timestep + 1) != m_Agents.end()) {
+        if (m_OccupationTable.occupiedNext(v)) {
             continue;
         }
 
@@ -213,9 +249,10 @@ bool PIBTSolver::pibt(const Agent ai,
 
         MAPF_ASSERT(m_Paths[ai].size() == m_Timestep + 1);
         m_Paths[ai].emplace_back(v);
+        m_OccupationTable.occupyNext(v, ai);
 
-        if (auto ak = this->findVertexConflict(v, m_Timestep);
-            ak != m_Agents.end() && m_Paths[*ak].size() <= m_Timestep + 1) {
+        if (auto ak = m_OccupationTable.agentNowOccupying(v);
+            ak && *ak != ai && m_Paths[*ak].size() <= m_Timestep + 1) {
             if (!this->pibt(*ak, ai)) {
                 m_Paths[ai].pop_back();
                 continue;
@@ -227,19 +264,9 @@ bool PIBTSolver::pibt(const Agent ai,
 
     MAPF_ASSERT(m_Paths[ai].size() == m_Timestep + 1);
     m_Paths[ai].emplace_back(m_Paths[ai][m_Timestep]);
+    m_OccupationTable.occupyNext(m_Paths[ai][m_Timestep], ai);
 
     return false;
-}
-
-std::vector<Agent>::const_iterator PIBTSolver::findVertexConflict(
-    const Vertex vertex,
-    const size_t timestep) const {
-    return std::ranges::find_if(
-        m_Agents,
-        [&](const Agent& a) {
-            return timestep < m_Paths[a].size()
-                   && m_Paths[a][timestep] == vertex;
-        });
 }
 
 }

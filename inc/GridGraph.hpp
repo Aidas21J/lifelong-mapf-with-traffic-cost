@@ -22,10 +22,12 @@ class GridGraph {
 public:
     GridGraph() = delete;
 
-    GridGraph(std::istream& graphStream);
+    explicit GridGraph(std::istream& graphStream);
 
     [[nodiscard]] const uint32_t& width() const { return m_Width; }
     [[nodiscard]] const uint32_t& height() const { return m_Height; }
+
+    [[nodiscard]] size_t vertexCount() const { return m_Vertices.size(); }
 
     [[nodiscard]] VertexCoords coords(Vertex vertex) const;
 
