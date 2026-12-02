@@ -22,18 +22,25 @@ class GridGraph {
 public:
     GridGraph() = delete;
 
-    GridGraph(std::istream& graphStream);
+    explicit GridGraph(std::istream& graphStream);
 
     [[nodiscard]] const uint32_t& width() const { return m_Width; }
     [[nodiscard]] const uint32_t& height() const { return m_Height; }
+
+    [[nodiscard]] size_t vertexCount() const { return m_Vertices.size(); }
 
     [[nodiscard]] VertexCoords coords(Vertex vertex) const;
 
     [[nodiscard]] Vertex vertex(VertexCoords coords) const;
 
+    // TODO: change or remove Neighbour type.
     [[nodiscard]] size_t neighbours(
         Vertex vertex,
         std::array<Neighbour, 4>& neighbours) const;
+
+    [[nodiscard]] size_t closedNeighbourhood(
+        Vertex vertex,
+        std::array<Vertex, 5>& closedNeighbourhood) const;
 
     [[nodiscard]] static uint32_t heuristic(VertexCoords from, VertexCoords to);
 

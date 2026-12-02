@@ -2,47 +2,55 @@
 #include <fstream>
 
 #include "GridGraph.hpp"
-#include "AStarSolver.hpp"
 #include "PIBTSolver.hpp"
 
 #include "Timer.hpp"
 
 int main() {
-    std::ifstream graphStream("../maps/warehouse.map");
+    std::ifstream graphStream("../maps/room-64-64-8.map");
 
     const mapf::GridGraph gg(graphStream);
 
     std::cout << "Width:  " << gg.width() << std::endl;
     std::cout << "Height: " << gg.height() << std::endl;
 
-    if (false) {
-        std::cout << "\n\n";
-        std::cout << "A* example:\n";
-        const auto solution = mapf::AStarSolver::findShortestPath(gg, 33, 63);
-
-        for (const auto& step : solution) {
-            const auto coords = gg.coords(step);
-            std::cout
-                << step << ' '
-                << '(' << coords.x << ", " << coords.y << ')'
-                << std::endl;
-        }
-    }
-
-    {
+    for (size_t agentCount = 500; agentCount <= 3000; agentCount += 500) {
         Timer outer("Total");
-        std::cout << "\n\n";
-        std::cout << "PIBT example:\n";
+
+        std::cout
+            << std::endl
+            << std::endl
+            << "Agents: " << agentCount << std::endl;
+
         constexpr uint32_t seed = 42;
-        constexpr size_t agentCount = 10;
-        constexpr size_t tMax = 100;
+        constexpr size_t warmupRounds = 500;
+        constexpr size_t measuredRounds = 200;
         mapf::PIBTSolver solver(gg, agentCount, seed);
 
-        for (size_t t = 0; t < tMax; ++t) {
-            Timer inner("Iteration " + std::to_string(t + 1));
-
+        for (size_t t = 0; t < warmupRounds; ++t) {
             solver.planNext();
             solver.assignTasksForFinishedAgents();
         }
+
+        double throughput = 0.0;
+        double response = 0.0;
+
+        for (size_t t = 0; t < measuredRounds; ++t) {
+            Timer inner;
+
+            solver.planNext();
+            throughput += static_cast<double>(solver.tasksFinished());
+            solver.assignTasksForFinishedAgents();
+
+            response += inner.micros();
+        }
+
+        throughput /= measuredRounds;
+        response /= measuredRounds;
+
+        std::cout
+            << "Avg. throughput: " << throughput << std::endl
+            << "Avg. response: " << 1e-3 * response << " ms" << std::endl
+            << std::endl;
     }
 }

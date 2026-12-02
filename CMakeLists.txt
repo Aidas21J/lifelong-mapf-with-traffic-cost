@@ -7,6 +7,9 @@ add_executable(lifelong_mapf_with_traffic_cost main.cpp
         src/GridGraph.cpp
         src/AStarSolver.cpp
         src/PIBTSolver.cpp
+        src/DistanceTable.cpp
+        src/OccupationTable.cpp
+        inc/Agent.hpp
 )
 
 target_include_directories(lifelong_mapf_with_traffic_cost PRIVATE inc)
