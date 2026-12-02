@@ -18,9 +18,15 @@ public:
           m_Start(std::chrono::high_resolution_clock::now()) {
     }
 
-    [[nodiscard]] uint32_t micros() const {
+    [[nodiscard]] uint32_t millis() const {
         const auto end = std::chrono::high_resolution_clock::now();
         return std::chrono::duration_cast<std::chrono::milliseconds>(
+            end - m_Start).count();
+    }
+
+    [[nodiscard]] uint32_t micros() const {
+        const auto end = std::chrono::high_resolution_clock::now();
+        return std::chrono::duration_cast<std::chrono::microseconds>(
             end - m_Start).count();
     }
 

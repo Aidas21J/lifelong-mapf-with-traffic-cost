@@ -7,42 +7,50 @@
 #include "Timer.hpp"
 
 int main() {
-    std::ifstream graphStream("../maps/warehouse.map");
+    std::ifstream graphStream("../maps/room-64-64-8.map");
 
     const mapf::GridGraph gg(graphStream);
 
     std::cout << "Width:  " << gg.width() << std::endl;
     std::cout << "Height: " << gg.height() << std::endl;
 
-    {
+    for (size_t agentCount = 500; agentCount <= 3000; agentCount += 500) {
         Timer outer("Total");
-        std::cout << "\n\n";
-        std::cout << "PIBT example:\n";
+
+        std::cout
+            << std::endl
+            << std::endl
+            << "Agents: " << agentCount << std::endl;
+
         constexpr uint32_t seed = 42;
-        constexpr size_t agentCount = 2000;
-        constexpr size_t tMax = 100;
+        constexpr size_t warmupRounds = 500;
+        constexpr size_t measuredRounds = 200;
         mapf::PIBTSolver solver(gg, agentCount, seed);
 
-        double totalThroughput = 0.0;
-        double totalTime = 0.0;
-        for (size_t t = 0; t < tMax; ++t) {
-            std::cout << "Iteration: " << t << '\n';
-
-            Timer inner;
-
+        for (size_t t = 0; t < warmupRounds; ++t) {
             solver.planNext();
-
-            totalTime += 1e-3 * inner.micros();
-
-            const auto throughput = solver.tasksFinished();
-            std::cout << throughput << "\n";
-            totalThroughput += static_cast<double>(throughput);
-
             solver.assignTasksForFinishedAgents();
         }
 
-        std::cout << "\n\n";
-        std::cout << "Avg. throughput: " << totalThroughput / tMax << std::endl;
-        std::cout << "Avg. time: " << totalTime / tMax << " ms" << std::endl;
+        double throughput = 0.0;
+        double response = 0.0;
+
+        for (size_t t = 0; t < measuredRounds; ++t) {
+            Timer inner;
+
+            solver.planNext();
+            throughput += static_cast<double>(solver.tasksFinished());
+            solver.assignTasksForFinishedAgents();
+
+            response += inner.millis();
+        }
+
+        throughput /= measuredRounds;
+        response /= measuredRounds;
+
+        std::cout
+            << "Avg. throughput: " << throughput << std::endl
+            << "Avg. response: " << response << " ms" << std::endl
+            << std::endl;
     }
 }
