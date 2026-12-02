@@ -84,6 +84,7 @@ size_t GridGraph::neighbours(
     const Vertex vertex,
     std::array<Neighbour, 4>& neighbours) const {
     MAPF_ASSERT(vertex < m_Width * m_Height);
+    MAPF_ASSERT(m_Vertices[vertex] == VertexType::FREE);
 
     const auto [x, y] = this->coords(vertex);
     size_t neighbourCount = 0;
@@ -117,6 +118,37 @@ size_t GridGraph::neighbours(
     }
 
     return neighbourCount;
+}
+
+
+size_t GridGraph::closedNeighbourhood(
+    const Vertex vertex,
+    std::array<Vertex, 5>& closedNeighbourhood) const {
+    MAPF_ASSERT(vertex < m_Width * m_Height);
+    MAPF_ASSERT(m_Vertices[vertex] == VertexType::FREE);
+
+    const auto [x, y] = this->coords(vertex);
+    size_t closedNeighbourhoodSize = 0;
+
+    closedNeighbourhood[closedNeighbourhoodSize++] = vertex;
+
+    if (x > 0 && m_Vertices[vertex - 1] == VertexType::FREE) {
+        closedNeighbourhood[closedNeighbourhoodSize++] = vertex - 1;
+    }
+
+    if (y > 0 && m_Vertices[vertex - m_Width] == VertexType::FREE) {
+        closedNeighbourhood[closedNeighbourhoodSize++] = vertex - m_Width;
+    }
+
+    if (x + 1 < m_Width && m_Vertices[vertex + 1] == VertexType::FREE) {
+        closedNeighbourhood[closedNeighbourhoodSize++] = vertex + 1;
+    }
+
+    if (y + 1 < m_Height && m_Vertices[vertex + m_Width] == VertexType::FREE) {
+        closedNeighbourhood[closedNeighbourhoodSize++] = vertex + m_Width;
+    }
+
+    return closedNeighbourhoodSize;
 }
 
 

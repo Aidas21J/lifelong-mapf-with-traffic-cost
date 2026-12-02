@@ -187,28 +187,22 @@ void PIBTSolver::assignTasksForFinishedAgents() {
 
 bool PIBTSolver::pibt(const Agent ai,
                       const std::optional<Agent> aj) {
-    std::array<Neighbour, 4> neighbours = {};
-    const size_t neighbourCount = m_Graph.neighbours(
-        m_Paths[ai].back(), neighbours);
+    std::array<Vertex, 5> closedNeighbourhoodBuffer = {};
+    const size_t closedNeighbourhoodSize
+        = m_Graph.closedNeighbourhood(m_Paths[ai].back(),
+                                      closedNeighbourhoodBuffer);
 
-    std::array<Neighbour, 5> nextVertices = {};
-    std::ranges::copy(neighbours, nextVertices.begin());
-    nextVertices[neighbourCount] = Neighbour{
-        .vertex = m_Paths[ai][m_Timestep],
-        .distance = 0,
-    };
-    const size_t nextVerticesCount = neighbourCount + 1;
+    const std::span<Vertex> closedNeighbourhood
+        = std::span(closedNeighbourhoodBuffer).first(closedNeighbourhoodSize);
 
-    std::sort(nextVertices.begin(),
-              nextVertices.begin() + nextVerticesCount,
-              [&](const Neighbour& a, const Neighbour& b) {
-                  return m_DistanceTable.aIsCloserToGoalThanB(
-                      a.vertex, b.vertex, m_Goals[ai]);
-              });
+    std::ranges::sort(
+        closedNeighbourhood,
+        [&](const Vertex& a, const Vertex& b) {
+            return m_DistanceTable.aIsCloserToGoalThanB(
+                a, b, m_Goals[ai]);
+        });
 
-    for (uint32_t i = 0; i < nextVerticesCount; ++i) {
-        const Vertex v = nextVertices[i].vertex;
-
+    for (const Vertex v : closedNeighbourhood) {
         if (this->findVertexConflict(v, m_Timestep + 1) != m_Agents.end()) {
             continue;
         }
@@ -223,6 +217,7 @@ bool PIBTSolver::pibt(const Agent ai,
         if (auto ak = this->findVertexConflict(v, m_Timestep);
             ak != m_Agents.end() && m_Paths[*ak].size() <= m_Timestep + 1) {
             if (!this->pibt(*ak, ai)) {
+                m_Paths[ai].pop_back();
                 continue;
             }
         }
