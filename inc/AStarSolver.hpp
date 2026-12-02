@@ -8,10 +8,10 @@ class AStarSolver {
 public:
     AStarSolver() = default;
 
-    static std::vector<size_t> findShortestPath(
+    static std::vector<Vertex> findShortestPath(
         const GridGraph& graph,
-        size_t startId,
-        size_t endId);
+        Vertex start,
+        Vertex end);
 };
 
 }

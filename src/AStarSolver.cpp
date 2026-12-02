@@ -1,9 +1,11 @@
-#include "../inc/AStarSolver.hpp"
+#include "AStarSolver.hpp"
 
 #include <algorithm>
 #include <queue>
 #include <set>
 #include <unordered_map>
+
+#include "Assert.hpp"
 
 namespace mapf {
 
@@ -24,12 +26,12 @@ struct NodeCmp {
 
 }
 
-static std::vector<size_t> reconstructPath(
+static std::vector<Vertex> reconstructPath(
     const std::unordered_map<size_t, size_t>& cameFrom,
     const size_t startId,
     const size_t endId,
     const size_t pathDistanceHeuristic) {
-    std::vector<size_t> path;
+    std::vector<Vertex> path;
     path.reserve(pathDistanceHeuristic);
     size_t id = endId;
     path.emplace_back(id);
@@ -42,16 +44,15 @@ static std::vector<size_t> reconstructPath(
 }
 
 // Source: https://en.wikipedia.org/wiki/A*_search_algorithm#Pseudocode
-std::vector<size_t> AStarSolver::findShortestPath(
+std::vector<Vertex> AStarSolver::findShortestPath(
     const GridGraph& graph,
-    size_t startId,
-    size_t endId) {
-    const size_t vertexCount = graph.width() * graph.height();
-    MAPF_ASSERT(startId < vertexCount);
-    MAPF_ASSERT(endId < vertexCount);
+    Vertex start,
+    Vertex end) {
+    MAPF_ASSERT(start < graph.width() * graph.height());
+    MAPF_ASSERT(end < graph.width() * graph.height());
 
-    const GridGraph::Vertex start = graph.vertex(startId);
-    const GridGraph::Vertex end = graph.vertex(endId);
+    const VertexCoords startCoords = graph.coords(start);
+    const VertexCoords endCoords = graph.coords(end);
 
     constexpr size_t kInf = std::numeric_limits<size_t>::max();
 
@@ -66,23 +67,24 @@ std::vector<size_t> AStarSolver::findShortestPath(
     std::unordered_map<size_t, size_t> gScores;
     std::unordered_map<size_t, size_t> fScores;
 
-    const size_t startF = GridGraph::heuristic(start, end);
-    gScores[startId] = 0;
-    fScores[startId] = startF;
-    openSet.insert(Node{startId, startF});
+    const size_t startF = GridGraph::heuristic(startCoords, endCoords);
+    gScores[start] = 0;
+    fScores[start] = startF;
+    openSet.insert(Node{start, startF});
 
     while (!openSet.empty()) {
         const Node currentNode = *openSet.begin();
         openSet.erase(openSet.begin());
 
-        if (currentNode.vertexId == endId) {
+        if (currentNode.vertexId == end) {
             return reconstructPath(cameFrom,
-                                   startId,
-                                   endId,
-                                   GridGraph::heuristic(start, end));
+                                   start,
+                                   end,
+                                   GridGraph::heuristic(
+                                       startCoords, endCoords));
         }
 
-        std::array<GridGraph::Neighbour, 4> neighbours = {};
+        std::array<Neighbour, 4> neighbours = {};
         const size_t neighbourCount = graph.neighbours(
             currentNode.vertexId, neighbours);
 
@@ -92,19 +94,20 @@ std::vector<size_t> AStarSolver::findShortestPath(
             const size_t tentativeG =
                 gScores.at(currentNode.vertexId) + neighbour.distance;
 
-            if (tentativeG < gScoreOf(gScores, neighbour.id)) {
-                auto fIt = fScores.find(neighbour.id);
+            if (tentativeG < gScoreOf(gScores, neighbour.vertex)) {
+                auto fIt = fScores.find(neighbour.vertex);
                 if (fIt != fScores.end()) {
-                    openSet.erase(Node{neighbour.id, fIt->second});
+                    openSet.erase(Node{neighbour.vertex, fIt->second});
                 }
 
                 const size_t f = tentativeG + GridGraph::heuristic(
-                                     graph.vertex(neighbour.id), end);
+                                     graph.coords(neighbour.vertex),
+                                     endCoords);
 
-                cameFrom[neighbour.id] = currentNode.vertexId;
-                gScores[neighbour.id] = tentativeG;
-                fScores[neighbour.id] = f;
-                openSet.insert(Node{neighbour.id, f});
+                cameFrom[neighbour.vertex] = currentNode.vertexId;
+                gScores[neighbour.vertex] = tentativeG;
+                fScores[neighbour.vertex] = f;
+                openSet.insert(Node{neighbour.vertex, f});
             }
         }
     }

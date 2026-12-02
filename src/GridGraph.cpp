@@ -1,8 +1,12 @@
-#include "../inc/GridGraph.hpp"
+#include "GridGraph.hpp"
 
-#include "../inc/Assert.hpp"
+#include "Assert.hpp"
 
-mapf::GridGraph::GridGraph(std::istream& graphStream)
+#include <algorithm>
+
+namespace mapf {
+
+GridGraph::GridGraph(std::istream& graphStream)
     : m_Width(0),
       m_Height(0),
       m_Vertices(std::vector<VertexType>()) {
@@ -51,5 +55,92 @@ mapf::GridGraph::GridGraph(std::istream& graphStream)
         }
     }
 
+    MAPF_ASSERT(m_Width <= 10'000);
+    MAPF_ASSERT(m_Height <= 10'000);
     MAPF_ASSERT(m_Vertices.size() == m_Width * m_Height);
+}
+
+
+VertexCoords GridGraph::coords(const Vertex vertex) const {
+    MAPF_ASSERT(m_Width > 0);
+
+    return VertexCoords{
+        .x = vertex % m_Width,
+        .y = vertex / m_Width,
+    };
+}
+
+
+Vertex GridGraph::vertex(VertexCoords coords) const {
+    MAPF_ASSERT(coords.x < m_Width);
+    MAPF_ASSERT(coords.y < m_Height);
+
+    return coords.y * m_Width + coords.x;
+}
+
+
+size_t GridGraph::neighbours(
+    Vertex vertex,
+    std::array<Neighbour, 4>& neighbours) const {
+    MAPF_ASSERT(vertex < m_Width * m_Height);
+
+    const VertexCoords vertexCoords = this->coords(vertex);
+    size_t neighbourCount = 0;
+
+    if (vertexCoords.x > 0
+        && m_Vertices[vertex - 1] == VertexType::FREE) {
+        neighbours[neighbourCount++] = Neighbour{
+            .vertex = vertex - 1,
+            .distance = 1,
+        };
+    }
+
+    if (vertexCoords.y > 0
+        && m_Vertices[vertex - m_Width] == VertexType::FREE) {
+        neighbours[neighbourCount++] = Neighbour{
+            .vertex = vertex - m_Width,
+            .distance = 1,
+        };
+    }
+
+    if (vertexCoords.x + 1 < m_Width
+        && m_Vertices[vertex + 1] == VertexType::FREE) {
+        neighbours[neighbourCount++] = Neighbour{
+            .vertex = vertex + 1,
+            .distance = 1,
+        };
+    }
+
+    if (vertexCoords.y + 1 < m_Height
+        && m_Vertices[vertex + m_Width] == VertexType::FREE) {
+        neighbours[neighbourCount++] = Neighbour{
+            .vertex = vertex + m_Width,
+            .distance = 1,
+        };
+    }
+
+    return neighbourCount;
+}
+
+
+uint32_t GridGraph::heuristic(const VertexCoords from,
+                              const VertexCoords to) {
+    return (from.x < to.x ? to.x - from.x : from.x - to.x)
+           + (from.y < to.y ? to.y - from.y : from.y - to.y);
+}
+
+
+std::vector<Vertex> GridGraph::vertices() const {
+    std::vector<Vertex> vertices = {};
+    vertices.reserve(m_Vertices.size());
+
+    for (Vertex v = 0; v < m_Vertices.size(); ++v) {
+        if (m_Vertices[v] == VertexType::FREE) {
+            vertices.emplace_back(v);
+        }
+    }
+
+    return vertices;
+}
+
 }
