@@ -27,14 +27,14 @@ public:
 
     void planNext();
 
-    [[nodiscard]] bool anyGoalsReached() const;
+    [[nodiscard]] uint64_t currentThroughput() const;
 
-    void assignTasksForFinishedAgents();
-
-    [[nodiscard]] uint64_t tasksFinished() const;
+    void assignNewGoalsToFinishedAgents();
 
 private:
     [[nodiscard]] bool pibt(Agent ai, std::optional<Agent> aj = std::nullopt);
+
+    void assignNewGoal(Agent a);
 
 private:
     size_t m_Timestep = 0;
@@ -42,15 +42,17 @@ private:
     std::mt19937 m_Generator;
 
     const GridGraph m_Graph;
-    DistanceTable m_DistanceTable;
+    const std::vector<Vertex> m_FreeVertices = m_Graph.vertices();
+    DistanceTable m_DistanceTable{m_Graph};
 
     std::vector<Agent> m_Agents;
     std::vector<Vertex> m_Goals;
     std::vector<std::vector<Vertex> > m_Paths;
+
     const std::vector<AgentPriority> m_InitialPriorities;
     std::vector<AgentPriority> m_CurrentPriorities = m_InitialPriorities;
 
-    OccupationTable m_OccupationTable;
+    OccupationTable m_OccupationTable{m_Graph.vertexCount()};
 };
 
 }

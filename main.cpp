@@ -29,7 +29,7 @@ int main() {
 
         for (size_t t = 0; t < warmupRounds; ++t) {
             solver.planNext();
-            solver.assignTasksForFinishedAgents();
+            solver.assignNewGoalsToFinishedAgents();
         }
 
         double throughput = 0.0;
@@ -39,8 +39,8 @@ int main() {
             Timer inner;
 
             solver.planNext();
-            throughput += static_cast<double>(solver.tasksFinished());
-            solver.assignTasksForFinishedAgents();
+            throughput += static_cast<double>(solver.currentThroughput());
+            solver.assignNewGoalsToFinishedAgents();
 
             response += inner.micros();
         }
