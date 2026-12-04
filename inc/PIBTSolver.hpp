@@ -41,13 +41,14 @@ private:
 
     std::mt19937 m_Generator;
 
-    GridGraph m_Graph;
+    const GridGraph m_Graph;
     DistanceTable m_DistanceTable;
 
     std::vector<Agent> m_Agents;
     std::vector<Vertex> m_Goals;
     std::vector<std::vector<Vertex> > m_Paths;
-    std::vector<AgentPriority> m_InitialPriorities, m_CurrentPriorities;
+    const std::vector<AgentPriority> m_InitialPriorities;
+    std::vector<AgentPriority> m_CurrentPriorities = m_InitialPriorities;
 
     OccupationTable m_OccupationTable;
 };

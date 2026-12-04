@@ -45,7 +45,6 @@ PIBTSolver::PIBTSolver(GridGraph graph,
       m_DistanceTable(m_Graph),
       m_Agents(generateAgents(agentCount)),
       m_InitialPriorities(generatePriorities(agentCount)),
-      m_CurrentPriorities(m_InitialPriorities),
       m_OccupationTable(m_Graph.vertexCount()) {
     std::vector<Vertex> vertices = m_Graph.vertices();
     MAPF_ASSERT(vertices.size() >= agentCount);
@@ -72,7 +71,6 @@ PIBTSolver::PIBTSolver(GridGraph graph,
       m_Agents(generateAgents(starts.size())),
       m_Goals(std::move(goals)),
       m_InitialPriorities(generatePriorities(starts.size())),
-      m_CurrentPriorities(m_InitialPriorities),
       m_OccupationTable(m_Graph.vertexCount()) {
     const uint32_t agentCount = starts.size();
     MAPF_ASSERT(m_Goals.size() == agentCount);
@@ -104,7 +102,7 @@ void PIBTSolver::planNext() {
         MAPF_ASSERT(m_Timestep < m_Paths[a].size());
         m_CurrentPriorities[a] = m_Paths[a][m_Timestep] == m_Goals[a]
                                      ? m_InitialPriorities[a]
-                                     : m_CurrentPriorities[a] + 1.f;
+                                     : m_CurrentPriorities[a] + 1.0;
     }
 
     std::ranges::sort(
@@ -120,7 +118,8 @@ void PIBTSolver::planNext() {
     }
 
     MAPF_ASSERT(std::ranges::all_of(m_Agents, [&](const Agent& a) {
-        m_OccupationTable.agentNextOccupying(m_Paths[a][m_Timestep + 1]) == a;
+        return a ==
+        m_OccupationTable.agentNextOccupying(m_Paths[a][m_Timestep + 1]);
     }));
 
     for (const auto& a : m_Agents) {
@@ -204,6 +203,7 @@ uint64_t PIBTSolver::tasksFinished() const {
     for (const auto& a : m_Agents) {
         tasksFinished += static_cast<uint64_t>(m_Paths[a].back() == m_Goals[a]);
     }
+
     return tasksFinished;
 }
 
