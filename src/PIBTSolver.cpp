@@ -149,13 +149,9 @@ void PIBTSolver::assignNewGoalsToFinishedAgents() {
 bool PIBTSolver::pibt(const Agent ai,
                       const std::optional<Agent> aj) {
     std::array<Vertex, 5> closedNeighbourhoodBuffer = {};
-    const size_t closedNeighbourhoodSize
+    const std::span<Vertex> closedNeighbourhood
         = m_Graph.closedNeighbourhood(m_Paths[ai][m_Timestep],
                                       closedNeighbourhoodBuffer);
-
-    const std::span<Vertex> closedNeighbourhood
-        = std::span(closedNeighbourhoodBuffer).first(
-            closedNeighbourhoodSize);
 
     std::ranges::sort(
         closedNeighbourhood,

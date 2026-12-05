@@ -2,8 +2,6 @@
 
 #include <algorithm>
 #include <queue>
-#include <set>
-#include <unordered_map>
 
 #include "Assert.hpp"
 
@@ -12,102 +10,97 @@ namespace mapf {
 namespace {
 
 struct Node {
-    size_t vertexId;
-    size_t f;
+    Vertex vertex;
+    Distance gScore;
+    Distance fScore;
 };
 
-struct NodeCmp {
-    bool operator()(const Node& a, const Node& b) const {
-        if (a.f != b.f)
-            return a.f < b.f;
-        return a.vertexId < b.vertexId;
+struct NodeGreater {
+    [[nodiscard]] constexpr bool operator()(
+        const Node& a,
+        const Node& b) const noexcept {
+        if (a.fScore != b.fScore) {
+            return a.fScore > b.fScore;
+        }
+        if (a.gScore != b.gScore) {
+            return a.gScore < b.gScore;
+        }
+        return a.vertex > b.vertex;
     }
 };
 
-}
-
-static std::vector<Vertex> reconstructPath(
-    const std::unordered_map<size_t, size_t>& cameFrom,
-    const size_t startId,
-    const size_t endId,
-    const size_t pathDistanceHeuristic) {
+std::vector<Vertex> reconstructPath(
+    const std::span<const Vertex> cameFrom,
+    const Vertex start,
+    const Vertex end,
+    const Distance pathDistanceHeuristic) {
     std::vector<Vertex> path;
+
     path.reserve(pathDistanceHeuristic);
-    size_t id = endId;
-    path.emplace_back(id);
-    while (id != startId) {
-        id = cameFrom.at(id);
-        path.emplace_back(id);
+    for (Vertex v = end; v != start; v = cameFrom[v]) {
+        path.emplace_back(v);
     }
     std::ranges::reverse(path);
+
     return path;
 }
 
-// Source: https://en.wikipedia.org/wiki/A*_search_algorithm#Pseudocode
+}
+
+
+template <typename HeuristicFn>
 std::vector<Vertex> AStarSolver::findShortestPath(
     const GridGraph& graph,
-    Vertex start,
-    Vertex end) {
-    MAPF_ASSERT(start < graph.width() * graph.height());
-    MAPF_ASSERT(end < graph.width() * graph.height());
+    const Vertex start,
+    const Vertex end,
+    HeuristicFn heuristic) {
+    const size_t numVertices = graph.vertexCount();
+    MAPF_ASSERT(start < numVertices);
+    MAPF_ASSERT(end < numVertices);
 
-    const VertexCoords startCoords = graph.coords(start);
-    const VertexCoords endCoords = graph.coords(end);
+    m_CameFrom.assign(numVertices, INVALID_VERTEX);
+    m_GScores.assign(numVertices, INF_DISTANCE);
 
-    constexpr size_t kInf = std::numeric_limits<size_t>::max();
+    std::priority_queue<Node, std::vector<Node>, NodeGreater> openSet;
 
-    auto gScoreOf = [&](const std::unordered_map<size_t, size_t>& m,
-                        size_t id) -> size_t {
-        auto it = m.find(id);
-        return it == m.end() ? kInf : it->second;
-    };
+    m_GScores[start] = 0;
+    openSet.push(Node{
+        .vertex = start,
+        .gScore = 0,
+        .fScore = heuristic(start, end),
+    });
 
-    std::set<Node, NodeCmp> openSet;
-    std::unordered_map<size_t, size_t> cameFrom;
-    std::unordered_map<size_t, size_t> gScores;
-    std::unordered_map<size_t, size_t> fScores;
-
-    const size_t startF = GridGraph::heuristic(startCoords, endCoords);
-    gScores[start] = 0;
-    fScores[start] = startF;
-    openSet.insert(Node{start, startF});
+    std::array<Vertex, 4> neighbours = {};
 
     while (!openSet.empty()) {
-        const Node currentNode = *openSet.begin();
-        openSet.erase(openSet.begin());
+        const auto [vertex, gScore, fScore] = openSet.top();
+        openSet.pop();
 
-        if (currentNode.vertexId == end) {
-            return reconstructPath(cameFrom,
-                                   start,
-                                   end,
-                                   GridGraph::heuristic(
-                                       startCoords, endCoords));
+        if (gScore > m_GScores[vertex]) {
+            continue;
         }
 
-        std::array<Neighbour, 4> neighbours = {};
-        const size_t neighbourCount = graph.neighbours(
-            currentNode.vertexId, neighbours);
+        if (vertex == end) {
+            return reconstructPath(
+                m_CameFrom,
+                start,
+                end,
+                heuristic(start, end));
+        }
 
-        for (size_t i = 0; i < neighbourCount; ++i) {
-            const auto& neighbour = neighbours[i];
+        for (const Vertex neighbour : graph.neighbourhood(vertex, neighbours)) {
+            constexpr Distance edgeLength = 1;
 
-            const size_t tentativeG =
-                gScores.at(currentNode.vertexId) + neighbour.distance;
+            if (const Distance tentativeG = m_GScores[vertex] + edgeLength;
+                tentativeG < m_GScores[neighbour]) {
+                m_CameFrom[neighbour] = vertex;
+                m_GScores[neighbour] = tentativeG;
 
-            if (tentativeG < gScoreOf(gScores, neighbour.vertex)) {
-                auto fIt = fScores.find(neighbour.vertex);
-                if (fIt != fScores.end()) {
-                    openSet.erase(Node{neighbour.vertex, fIt->second});
-                }
-
-                const size_t f = tentativeG + GridGraph::heuristic(
-                                     graph.coords(neighbour.vertex),
-                                     endCoords);
-
-                cameFrom[neighbour.vertex] = currentNode.vertexId;
-                gScores[neighbour.vertex] = tentativeG;
-                fScores[neighbour.vertex] = f;
-                openSet.insert(Node{neighbour.vertex, f});
+                openSet.push(Node{
+                    .vertex = neighbour,
+                    .gScore = m_GScores[neighbour],
+                    .fScore = m_GScores[neighbour] + heuristic(neighbour, end),
+                });
             }
         }
     }

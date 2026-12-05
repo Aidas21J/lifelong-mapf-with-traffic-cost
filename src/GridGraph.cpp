@@ -1,6 +1,7 @@
 #include "GridGraph.hpp"
 
 #include "Assert.hpp"
+#include "Distance.hpp"
 
 #include <algorithm>
 
@@ -121,39 +122,26 @@ size_t GridGraph::neighbours(
 }
 
 
-size_t GridGraph::closedNeighbourhood(
+std::span<Vertex> GridGraph::neighbourhood(
     const Vertex vertex,
-    std::array<Vertex, 5>& closedNeighbourhood) const {
-    MAPF_ASSERT(vertex < m_Width * m_Height);
-    MAPF_ASSERT(m_Vertices[vertex] == VertexType::FREE);
+    std::array<Vertex, 4>& neighbourhood) const {
+    const size_t neighbourhoodSize = neighbours(vertex, neighbourhood);
 
-    const auto [x, y] = this->coords(vertex);
-    size_t closedNeighbourhoodSize = 0;
-
-    closedNeighbourhood[closedNeighbourhoodSize++] = vertex;
-
-    if (x > 0 && m_Vertices[vertex - 1] == VertexType::FREE) {
-        closedNeighbourhood[closedNeighbourhoodSize++] = vertex - 1;
-    }
-
-    if (y > 0 && m_Vertices[vertex - m_Width] == VertexType::FREE) {
-        closedNeighbourhood[closedNeighbourhoodSize++] = vertex - m_Width;
-    }
-
-    if (x + 1 < m_Width && m_Vertices[vertex + 1] == VertexType::FREE) {
-        closedNeighbourhood[closedNeighbourhoodSize++] = vertex + 1;
-    }
-
-    if (y + 1 < m_Height && m_Vertices[vertex + m_Width] == VertexType::FREE) {
-        closedNeighbourhood[closedNeighbourhoodSize++] = vertex + m_Width;
-    }
-
-    return closedNeighbourhoodSize;
+    return std::span(neighbourhood).first(neighbourhoodSize);
 }
 
 
-uint32_t GridGraph::heuristic(const VertexCoords from,
-                              const VertexCoords to) {
+std::span<Vertex> GridGraph::closedNeighbourhood(
+    const Vertex vertex,
+    std::array<Vertex, 5>& closedNeighbourhood) const {
+    size_t closedNeighbourhoodSize = neighbours(vertex, closedNeighbourhood);
+    closedNeighbourhood[closedNeighbourhoodSize++] = vertex;
+
+    return std::span(closedNeighbourhood).first(closedNeighbourhoodSize);
+}
+
+
+Distance GridGraph::manhattan(const VertexCoords from, const VertexCoords to) {
     return (from.x < to.x ? to.x - from.x : from.x - to.x)
            + (from.y < to.y ? to.y - from.y : from.y - to.y);
 }
@@ -170,6 +158,37 @@ std::vector<Vertex> GridGraph::vertices() const {
     }
 
     return vertices;
+}
+
+
+template <size_t N>
+size_t GridGraph::neighbours(
+    const Vertex vertex,
+    std::array<Vertex, N>& neighbourhood) const {
+    static_assert(4 <= N && N <= 5, "unexpected neighbourhood buffer size");
+    MAPF_ASSERT(vertex < m_Width * m_Height);
+    MAPF_ASSERT(m_Vertices[vertex] == VertexType::FREE);
+
+    const auto [x, y] = this->coords(vertex);
+    size_t neighbourhoodSize = 0;
+
+    if (x > 0 && m_Vertices[vertex - 1] == VertexType::FREE) {
+        neighbourhood[neighbourhoodSize++] = vertex - 1;
+    }
+
+    if (y > 0 && m_Vertices[vertex - m_Width] == VertexType::FREE) {
+        neighbourhood[neighbourhoodSize++] = vertex - m_Width;
+    }
+
+    if (x + 1 < m_Width && m_Vertices[vertex + 1] == VertexType::FREE) {
+        neighbourhood[neighbourhoodSize++] = vertex + 1;
+    }
+
+    if (y + 1 < m_Height && m_Vertices[vertex + m_Width] == VertexType::FREE) {
+        neighbourhood[neighbourhoodSize++] = vertex + m_Width;
+    }
+
+    return neighbourhoodSize;
 }
 
 }

@@ -1,13 +1,11 @@
 #pragma once
+
+#include "Distance.hpp"
 #include "GridGraph.hpp"
 
-#include <cstdint>
-#include <limits>
 #include <unordered_map>
 
 namespace mapf {
-
-typedef uint32_t Distance;
 
 class DistanceTable {
 public:
@@ -20,8 +18,6 @@ public:
     void clearCache();
 
 private:
-    static constexpr Distance INF = std::numeric_limits<Distance>::max();
-
     const GridGraph& m_Graph;
     size_t m_VerticesCount;
     std::unordered_map<Vertex, std::vector<Vertex> > m_Cache;

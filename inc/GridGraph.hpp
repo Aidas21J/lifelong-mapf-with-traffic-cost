@@ -1,8 +1,11 @@
 #pragma once
 
+#include "Distance.hpp"
+
 #include <array>
 #include <cstdint>
 #include <istream>
+#include <span>
 #include <vector>
 
 namespace mapf {
@@ -38,13 +41,23 @@ public:
         Vertex vertex,
         std::array<Neighbour, 4>& neighbours) const;
 
-    [[nodiscard]] size_t closedNeighbourhood(
+    [[nodiscard]] std::span<Vertex> neighbourhood(
+        Vertex vertex,
+        std::array<Vertex, 4>& neighbourhood) const;
+
+    [[nodiscard]] std::span<Vertex> closedNeighbourhood(
         Vertex vertex,
         std::array<Vertex, 5>& closedNeighbourhood) const;
 
-    [[nodiscard]] static uint32_t heuristic(VertexCoords from, VertexCoords to);
+    [[nodiscard]] static Distance manhattan(VertexCoords from, VertexCoords to);
 
     [[nodiscard]] std::vector<Vertex> vertices() const;
+
+private:
+    template <size_t N>
+    size_t neighbours(
+        Vertex vertex,
+        std::array<Vertex, N>& neighbourhood) const;
 
 private:
     enum class VertexType : uint8_t {

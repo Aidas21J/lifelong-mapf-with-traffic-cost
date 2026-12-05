@@ -1,6 +1,6 @@
 #pragma once
 
-#include "DistanceTable.hpp"
+#include "Distance.hpp"
 #include "GridGraph.hpp"
 
 #include <vector>
