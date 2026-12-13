@@ -25,11 +25,12 @@ int main() {
         constexpr uint32_t seed = 42;
         constexpr size_t warmupRounds = 500;
         constexpr size_t measuredRounds = 200;
-        mapf::PIBTSolver solver(gg, agentCount, seed);
+        mapf::VertexAssigner goalAssigner(seed);
+        mapf::PIBTSolver solver(gg, agentCount, goalAssigner);
 
         for (size_t t = 0; t < warmupRounds; ++t) {
             solver.planNext();
-            solver.assignNewGoalsToFinishedAgents();
+            solver.assignNewGoalsToFinishedAgents(goalAssigner);
         }
 
         double throughput = 0.0;
@@ -40,7 +41,7 @@ int main() {
 
             solver.planNext();
             throughput += static_cast<double>(solver.currentThroughput());
-            solver.assignNewGoalsToFinishedAgents();
+            solver.assignNewGoalsToFinishedAgents(goalAssigner);
 
             response += inner.micros();
         }

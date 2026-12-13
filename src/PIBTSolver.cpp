@@ -29,37 +29,28 @@ std::vector<AgentPriority> generatePriorities(const std::size_t agentCount) {
 
 }
 
+
 PIBTSolver::PIBTSolver(GridGraph graph,
                        const size_t agentCount,
-                       const uint32_t seed)
-    : m_Generator(seed),
-      m_Graph(std::move(graph)),
+                       VertexAssigner& vertexAssigner)
+    : m_Graph(std::move(graph)),
       m_Agents(generateAgents(agentCount)),
       m_InitialPriorities(generatePriorities(agentCount)) {
-    std::vector<Vertex> vertices = m_Graph.vertices();
-    MAPF_ASSERT(vertices.size() >= agentCount);
 
-    std::ranges::shuffle(vertices, m_Generator);
+    const auto starts = vertexAssigner.generateStarts(m_Graph, agentCount);
+    m_Goals = vertexAssigner.generateGoals(m_Graph, starts);
 
     m_Paths.reserve(agentCount);
     for (Agent a = 0; a < agentCount; ++a) {
-        m_Paths.emplace_back(std::vector{vertices[a]});
-    }
-
-    vertices.resize(agentCount);
-    m_Goals = std::move(vertices);
-    for (const auto& a : m_Agents) {
-        this->assignNewGoal(a);
+        m_Paths.emplace_back(std::vector{starts[a]});
     }
 }
 
 
 PIBTSolver::PIBTSolver(GridGraph graph,
                        const std::vector<Vertex>& starts,
-                       std::vector<Vertex> goals,
-                       const uint32_t seed)
-    : m_Generator(seed),
-      m_Graph(std::move(graph)),
+                       std::vector<Vertex> goals)
+    : m_Graph(std::move(graph)),
       m_Agents(generateAgents(starts.size())),
       m_Goals(std::move(goals)),
       m_InitialPriorities(generatePriorities(starts.size())) {
@@ -138,13 +129,15 @@ uint64_t PIBTSolver::currentThroughput() const {
 }
 
 
-void PIBTSolver::assignNewGoalsToFinishedAgents() {
+void PIBTSolver::assignNewGoalsToFinishedAgents(VertexAssigner& assigner) {
     for (const auto& a : m_Agents) {
-        if (m_Paths[a][m_Timestep] == m_Goals[a]) {
-            assignNewGoal(a);
+        if (const Vertex current = m_Paths[a][m_Timestep];
+            current == m_Goals[a]) {
+            m_Goals[a] = assigner.assignGoal(m_Graph, current);
         }
     }
 }
+
 
 bool PIBTSolver::pibt(const Agent ai,
                       const std::optional<Agent> aj) {
@@ -202,17 +195,6 @@ bool PIBTSolver::pibt(const Agent ai,
     m_OccupationTable.occupyNext(m_Paths[ai][m_Timestep], ai);
 
     return false;
-}
-
-void PIBTSolver::assignNewGoal(const Agent a) {
-    MAPF_ASSERT(a < m_Agents.size());
-    MAPF_ASSERT(m_Paths[a].size() == m_Timestep + 1);
-    MAPF_ASSERT(m_FreeVertices.size() > 1);
-
-    std::size_t index = m_Generator() % (m_FreeVertices.size() - 1);
-    index += m_FreeVertices[index] >= m_Paths[a][m_Timestep];
-
-    m_Goals[a] = m_FreeVertices[index];
 }
 
 

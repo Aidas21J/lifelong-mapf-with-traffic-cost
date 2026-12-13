@@ -2,6 +2,7 @@
 
 #include "Agent.hpp"
 #include "DistanceTable.hpp"
+#include "VertexAssigner.hpp"
 #include "GridGraph.hpp"
 #include "OccupationTable.hpp"
 
@@ -16,12 +17,12 @@ public:
 
     PIBTSolver(GridGraph graph,
                size_t agentCount,
-               uint32_t seed = std::random_device{}());
+               VertexAssigner& vertexAssigner);
 
     PIBTSolver(GridGraph graph,
                const std::vector<Vertex>& starts,
-               std::vector<Vertex> goals,
-               uint32_t seed = std::random_device{}());
+               std::vector<Vertex> goals);
+
 
     [[nodiscard]] const std::vector<std::vector<Vertex> >& paths() const;
 
@@ -29,20 +30,15 @@ public:
 
     [[nodiscard]] uint64_t currentThroughput() const;
 
-    void assignNewGoalsToFinishedAgents();
+    void assignNewGoalsToFinishedAgents(VertexAssigner& assigner);
 
 private:
     [[nodiscard]] bool pibt(Agent ai, std::optional<Agent> aj = std::nullopt);
 
-    void assignNewGoal(Agent a);
-
 private:
     size_t m_Timestep = 0;
 
-    std::mt19937 m_Generator;
-
     const GridGraph m_Graph;
-    const std::vector<Vertex> m_FreeVertices = m_Graph.vertices();
     DistanceTable m_DistanceTable{m_Graph};
 
     std::vector<Agent> m_Agents;

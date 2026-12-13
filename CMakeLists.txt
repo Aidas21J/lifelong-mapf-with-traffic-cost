@@ -10,6 +10,7 @@ add_executable(lifelong_mapf_with_traffic_cost main.cpp
         src/DistanceTable.cpp
         src/OccupationTable.cpp
         src/FlowCounts.cpp
+        src/VertexAssigner.cpp
 )
 
 target_include_directories(lifelong_mapf_with_traffic_cost PRIVATE inc)

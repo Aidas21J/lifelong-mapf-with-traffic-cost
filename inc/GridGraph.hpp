@@ -30,7 +30,9 @@ public:
     [[nodiscard]] const uint32_t& width() const { return m_Width; }
     [[nodiscard]] const uint32_t& height() const { return m_Height; }
 
-    [[nodiscard]] size_t vertexCount() const { return m_Vertices.size(); }
+    [[nodiscard]] size_t vertexCount() const { return m_Grid.size(); }
+
+    [[nodiscard]] bool exists(Vertex vertex) const noexcept;
 
     [[nodiscard]] VertexCoords coords(Vertex vertex) const;
 
@@ -51,7 +53,7 @@ public:
 
     [[nodiscard]] static Distance manhattan(VertexCoords from, VertexCoords to);
 
-    [[nodiscard]] std::vector<Vertex> vertices() const;
+    [[nodiscard]] const std::vector<Vertex>& vertices() const noexcept;
 
 private:
     template <size_t N>
@@ -65,8 +67,22 @@ private:
         OCCUPIED,
     };
 
-    uint32_t m_Width, m_Height;
-    std::vector<VertexType> m_Vertices;
+    static uint32_t parseHeight(std::istream& stream);
+
+    static uint32_t parseWidth(std::istream& stream);
+
+    static std::vector<VertexType> parseGrid(std::istream& stream,
+                                             uint32_t width,
+                                             uint32_t height);
+
+    static std::vector<Vertex> generateVertices(
+        const std::vector<VertexType>& grid);
+
+
+    const uint32_t m_Height, m_Width;
+    const std::vector<VertexType> m_Grid;
+
+    const std::vector<Vertex> m_Vertices = generateVertices(m_Grid);
 };
 
 }
