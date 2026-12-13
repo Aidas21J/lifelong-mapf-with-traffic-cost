@@ -11,6 +11,7 @@
 namespace mapf {
 
 typedef uint32_t Vertex;
+constexpr Vertex NO_VERTEX = std::numeric_limits<Vertex>::max();
 
 struct VertexCoords {
     uint32_t x, y;

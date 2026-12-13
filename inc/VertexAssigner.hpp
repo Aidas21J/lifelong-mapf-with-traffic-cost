@@ -21,6 +21,11 @@ public:
 
     [[nodiscard]] Vertex assignGoal(const GridGraph& graph, Vertex current);
 
+    void assignNewGoalsToFinishedAgents(
+        const GridGraph& graph,
+        const std::vector<Vertex>& positions,
+        std::vector<Vertex>& goals);
+
 private:
     std::mt19937 m_Generator;
 };

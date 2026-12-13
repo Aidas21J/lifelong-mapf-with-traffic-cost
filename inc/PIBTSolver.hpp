@@ -2,7 +2,6 @@
 
 #include "Agent.hpp"
 #include "DistanceTable.hpp"
-#include "VertexAssigner.hpp"
 #include "GridGraph.hpp"
 #include "OccupationTable.hpp"
 
@@ -15,38 +14,31 @@ class PIBTSolver {
 public:
     PIBTSolver() = delete;
 
-    PIBTSolver(GridGraph graph,
-               size_t agentCount,
-               VertexAssigner& vertexAssigner);
+    PIBTSolver(GridGraph graph, size_t agentCount);
 
-    PIBTSolver(GridGraph graph,
-               const std::vector<Vertex>& starts,
-               std::vector<Vertex> goals);
+    PIBTSolver(GridGraph graph, std::vector<AgentPriority> initialPriorities);
 
+    [[nodiscard]] const std::vector<AgentPriority>& initialPriorities() const;
 
-    [[nodiscard]] const std::vector<std::vector<Vertex> >& paths() const;
-
-    void planNext();
-
-    [[nodiscard]] uint64_t currentThroughput() const;
-
-    void assignNewGoalsToFinishedAgents(VertexAssigner& assigner);
+    [[nodiscard]] std::vector<Vertex> planNext(
+        std::span<const Vertex> positions,
+        std::span<const Vertex> goals,
+        std::span<AgentPriority> priorities);
 
 private:
-    [[nodiscard]] bool pibt(Agent ai, std::optional<Agent> aj = std::nullopt);
+    bool pibt(
+        std::span<const Vertex> positions,
+        std::span<const Vertex> goals,
+        std::vector<Vertex>& next,
+        Agent ai,
+        std::optional<Agent> aj = std::nullopt);
 
 private:
-    size_t m_Timestep = 0;
-
     const GridGraph m_Graph;
     DistanceTable m_DistanceTable{m_Graph};
 
     std::vector<Agent> m_Agents;
-    std::vector<Vertex> m_Goals;
-    std::vector<std::vector<Vertex> > m_Paths;
-
     const std::vector<AgentPriority> m_InitialPriorities;
-    std::vector<AgentPriority> m_CurrentPriorities = m_InitialPriorities;
 
     OccupationTable m_OccupationTable{m_Graph.vertexCount()};
 };

@@ -1,5 +1,6 @@
 #include "VertexAssigner.hpp"
 
+#include "Agent.hpp"
 #include "Assert.hpp"
 
 #include <algorithm>
@@ -32,7 +33,7 @@ std::vector<Vertex> VertexAssigner::generateGoals(
 
     goals.reserve(starts.size());
     for (const auto& vertex : starts) {
-        goals.emplace_back(this->assignGoal(graph, vertex));
+        goals.emplace_back(assignGoal(graph, vertex));
     }
 
     return goals;
@@ -52,6 +53,19 @@ Vertex VertexAssigner::assignGoal(const GridGraph& graph,
     MAPF_ASSERT(graph.exists(goal));
 
     return goal;
+}
+
+
+void VertexAssigner::assignNewGoalsToFinishedAgents(
+    const GridGraph& graph,
+    const std::vector<Vertex>& positions,
+    std::vector<Vertex>& goals) {
+    MAPF_ASSERT(positions.size() == goals.size());
+    for (Agent a = 0; a < positions.size(); ++a) {
+        if (const Vertex current = positions[a]; current == goals[a]) {
+            goals[a] = assignGoal(graph, current);
+        }
+    }
 }
 
 

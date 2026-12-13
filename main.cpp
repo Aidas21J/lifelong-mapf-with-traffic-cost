@@ -1,3 +1,5 @@
+#include "Assert.hpp"
+
 #include <iostream>
 #include <fstream>
 
@@ -5,6 +7,19 @@
 #include "PIBTSolver.hpp"
 
 #include "Timer.hpp"
+#include "VertexAssigner.hpp"
+
+static uint64_t currentThroughput(const std::vector<mapf::Vertex>& positions,
+                                  const std::vector<mapf::Vertex>& goals) {
+    MAPF_ASSERT(positions.size() == goals.size());
+    uint64_t tasksFinished = 0;
+
+    for (mapf::Agent a = 0; a < positions.size(); ++a) {
+        tasksFinished += positions[a] == goals[a];
+    }
+
+    return tasksFinished;
+}
 
 int main() {
     std::ifstream graphStream("../maps/room-64-64-8.map");
@@ -26,11 +41,18 @@ int main() {
         constexpr size_t warmupRounds = 500;
         constexpr size_t measuredRounds = 200;
         mapf::VertexAssigner goalAssigner(seed);
-        mapf::PIBTSolver solver(gg, agentCount, goalAssigner);
+        auto positions = goalAssigner.generateStarts(gg, agentCount);
+        auto goals = goalAssigner.generateGoals(gg, positions);
+        mapf::PIBTSolver solver(gg, agentCount);
+
+        std::vector next(positions.size(), mapf::NO_VERTEX);
+        std::vector priorities = solver.initialPriorities();
 
         for (size_t t = 0; t < warmupRounds; ++t) {
-            solver.planNext();
-            solver.assignNewGoalsToFinishedAgents(goalAssigner);
+            next = solver.planNext(positions, goals, priorities);
+            positions = std::move(next);
+
+            goalAssigner.assignNewGoalsToFinishedAgents(gg, positions, goals);
         }
 
         double throughput = 0.0;
@@ -39,9 +61,13 @@ int main() {
         for (size_t t = 0; t < measuredRounds; ++t) {
             Timer inner;
 
-            solver.planNext();
-            throughput += static_cast<double>(solver.currentThroughput());
-            solver.assignNewGoalsToFinishedAgents(goalAssigner);
+            next = solver.planNext(positions, goals, priorities);
+            positions = std::move(next);
+
+            throughput += static_cast<double>(
+                currentThroughput(positions, goals));
+
+            goalAssigner.assignNewGoalsToFinishedAgents(gg, positions, goals);
 
             response += inner.micros();
         }
