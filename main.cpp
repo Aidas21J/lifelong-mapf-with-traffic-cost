@@ -1,4 +1,5 @@
 #include "Assert.hpp"
+#include "DistanceTable.hpp"
 
 #include <iostream>
 #include <fstream>
@@ -40,19 +41,24 @@ int main() {
         constexpr uint32_t seed = 42;
         constexpr size_t warmupRounds = 500;
         constexpr size_t measuredRounds = 200;
-        mapf::VertexAssigner goalAssigner(seed);
-        auto positions = goalAssigner.generateStarts(gg, agentCount);
-        auto goals = goalAssigner.generateGoals(gg, positions);
+        mapf::VertexAssigner vertexAssigner(seed);
+        auto positions = vertexAssigner.generateStarts(gg, agentCount);
+        auto goals = vertexAssigner.generateGoals(gg, positions);
         mapf::PIBTSolver solver(gg, agentCount);
 
-        std::vector next(positions.size(), mapf::NO_VERTEX);
         std::vector priorities = solver.initialPriorities();
 
-        for (size_t t = 0; t < warmupRounds; ++t) {
-            next = solver.planNext(positions, goals, priorities);
-            positions = std::move(next);
+        mapf::DistanceTable distanceTable(gg);
+        auto heuristic = [&distanceTable, &goals](const mapf::Agent a,
+                                                  const mapf::Vertex v) {
+            return distanceTable.distance(v, goals[a]);
+        };
 
-            goalAssigner.assignNewGoalsToFinishedAgents(gg, positions, goals);
+        for (size_t t = 0; t < warmupRounds; ++t) {
+            positions
+                = solver.planNext(positions, goals, priorities, heuristic);
+
+            vertexAssigner.assignNewGoalsToFinishedAgents(gg, positions, goals);
         }
 
         double throughput = 0.0;
@@ -61,13 +67,13 @@ int main() {
         for (size_t t = 0; t < measuredRounds; ++t) {
             Timer inner;
 
-            next = solver.planNext(positions, goals, priorities);
-            positions = std::move(next);
+            positions
+                = solver.planNext(positions, goals, priorities, heuristic);
 
             throughput += static_cast<double>(
                 currentThroughput(positions, goals));
 
-            goalAssigner.assignNewGoalsToFinishedAgents(gg, positions, goals);
+            vertexAssigner.assignNewGoalsToFinishedAgents(gg, positions, goals);
 
             response += inner.micros();
         }
