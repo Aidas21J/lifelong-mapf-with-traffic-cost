@@ -1,3 +1,6 @@
+#include "Assert.hpp"
+#include "DistanceTable.hpp"
+
 #include <iostream>
 #include <fstream>
 
@@ -5,6 +8,19 @@
 #include "PIBTSolver.hpp"
 
 #include "Timer.hpp"
+#include "VertexAssigner.hpp"
+
+static uint64_t currentThroughput(const std::vector<mapf::Vertex>& positions,
+                                  const std::vector<mapf::Vertex>& goals) {
+    MAPF_ASSERT(positions.size() == goals.size());
+    uint64_t tasksFinished = 0;
+
+    for (mapf::Agent a = 0; a < positions.size(); ++a) {
+        tasksFinished += positions[a] == goals[a];
+    }
+
+    return tasksFinished;
+}
 
 int main() {
     std::ifstream graphStream("../maps/room-64-64-8.map");
@@ -25,11 +41,24 @@ int main() {
         constexpr uint32_t seed = 42;
         constexpr size_t warmupRounds = 500;
         constexpr size_t measuredRounds = 200;
-        mapf::PIBTSolver solver(gg, agentCount, seed);
+        mapf::VertexAssigner vertexAssigner(seed);
+        auto positions = vertexAssigner.generateStarts(gg, agentCount);
+        auto goals = vertexAssigner.generateGoals(gg, positions);
+        mapf::PIBTSolver solver(gg, agentCount);
+
+        std::vector priorities = solver.initialPriorities();
+
+        mapf::DistanceTable distanceTable(gg);
+        auto heuristic = [&distanceTable, &goals](const mapf::Agent a,
+                                                  const mapf::Vertex v) {
+            return distanceTable.distance(v, goals[a]);
+        };
 
         for (size_t t = 0; t < warmupRounds; ++t) {
-            solver.planNext();
-            solver.assignTasksForFinishedAgents();
+            positions
+                = solver.planNext(positions, goals, priorities, heuristic);
+
+            vertexAssigner.assignNewGoalsToFinishedAgents(gg, positions, goals);
         }
 
         double throughput = 0.0;
@@ -38,9 +67,13 @@ int main() {
         for (size_t t = 0; t < measuredRounds; ++t) {
             Timer inner;
 
-            solver.planNext();
-            throughput += static_cast<double>(solver.tasksFinished());
-            solver.assignTasksForFinishedAgents();
+            positions
+                = solver.planNext(positions, goals, priorities, heuristic);
+
+            throughput += static_cast<double>(
+                currentThroughput(positions, goals));
+
+            vertexAssigner.assignNewGoalsToFinishedAgents(gg, positions, goals);
 
             response += inner.micros();
         }
