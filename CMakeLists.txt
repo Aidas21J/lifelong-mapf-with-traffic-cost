@@ -11,6 +11,7 @@ add_executable(lifelong_mapf_with_traffic_cost main.cpp
         src/OccupationTable.cpp
         src/FlowCounts.cpp
         src/VertexAssigner.cpp
+        src/AgentsState.cpp
 )
 
 target_include_directories(lifelong_mapf_with_traffic_cost PRIVATE inc)

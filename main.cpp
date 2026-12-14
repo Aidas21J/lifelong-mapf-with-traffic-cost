@@ -1,4 +1,3 @@
-#include "Assert.hpp"
 #include "DistanceTable.hpp"
 
 #include <iostream>
@@ -9,18 +8,6 @@
 
 #include "Timer.hpp"
 #include "VertexAssigner.hpp"
-
-static uint64_t currentThroughput(const std::vector<mapf::Vertex>& positions,
-                                  const std::vector<mapf::Vertex>& goals) {
-    MAPF_ASSERT(positions.size() == goals.size());
-    uint64_t tasksFinished = 0;
-
-    for (mapf::Agent a = 0; a < positions.size(); ++a) {
-        tasksFinished += positions[a] == goals[a];
-    }
-
-    return tasksFinished;
-}
 
 int main() {
     std::ifstream graphStream("../maps/room-64-64-8.map");
@@ -41,24 +28,31 @@ int main() {
         constexpr uint32_t seed = 42;
         constexpr size_t warmupRounds = 500;
         constexpr size_t measuredRounds = 200;
+
         mapf::VertexAssigner vertexAssigner(seed);
-        auto positions = vertexAssigner.generateStarts(gg, agentCount);
-        auto goals = vertexAssigner.generateGoals(gg, positions);
         mapf::PIBTSolver solver(gg, agentCount);
 
-        std::vector priorities = solver.initialPriorities();
+        mapf::AgentsState state = {};
+        state.positions = vertexAssigner.generateStarts(gg, agentCount);
+        state.goals = vertexAssigner.generateGoals(gg, state.positions);
+        state.priorities = solver.initialPriorities();
 
         mapf::DistanceTable distanceTable(gg);
-        auto heuristic = [&distanceTable, &goals](const mapf::Agent a,
+        auto heuristic = [&distanceTable, &state](const mapf::Agent a,
                                                   const mapf::Vertex v) {
-            return distanceTable.distance(v, goals[a]);
+            return distanceTable.distance(v, state.goals[a]);
         };
 
         for (size_t t = 0; t < warmupRounds; ++t) {
-            positions
-                = solver.planNext(positions, goals, priorities, heuristic);
+            state.positions = solver.planNext(state.positions,
+                                              state.goals,
+                                              state.priorities,
+                                              heuristic);
 
-            vertexAssigner.assignNewGoalsToFinishedAgents(gg, positions, goals);
+            vertexAssigner.assignNewGoalsToFinishedAgents(
+                gg,
+                state.positions,
+                state.goals);
         }
 
         double throughput = 0.0;
@@ -67,13 +61,17 @@ int main() {
         for (size_t t = 0; t < measuredRounds; ++t) {
             Timer inner;
 
-            positions
-                = solver.planNext(positions, goals, priorities, heuristic);
+            state.positions = solver.planNext(state.positions,
+                                              state.goals,
+                                              state.priorities,
+                                              heuristic);
 
-            throughput += static_cast<double>(
-                currentThroughput(positions, goals));
+            throughput += static_cast<double>(state.throughput());
 
-            vertexAssigner.assignNewGoalsToFinishedAgents(gg, positions, goals);
+            vertexAssigner.assignNewGoalsToFinishedAgents(
+                gg,
+                state.positions,
+                state.goals);
 
             response += inner.micros();
         }

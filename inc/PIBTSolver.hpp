@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Agent.hpp"
+#include "AgentsState.hpp"
 #include "Assert.hpp"
 #include "GridGraph.hpp"
 #include "OccupationTable.hpp"
