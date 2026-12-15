@@ -8,6 +8,7 @@
 
 #include "Timer.hpp"
 #include "VertexAssigner.hpp"
+#include "Stats.hpp"
 
 int main() {
     std::ifstream graphStream("../maps/room-64-64-8.map");
@@ -21,7 +22,6 @@ int main() {
         Timer outer("Total");
 
         std::cout
-            << std::endl
             << std::endl
             << "Agents: " << agentCount << std::endl;
 
@@ -55,33 +55,28 @@ int main() {
                 state.goals);
         }
 
-        double throughput = 0.0;
-        double response = 0.0;
+        mapf::Stats stats;
 
         for (size_t t = 0; t < measuredRounds; ++t) {
-            Timer inner;
+            stats.start();
 
             state.positions = solver.planNext(state.positions,
                                               state.goals,
                                               state.priorities,
                                               heuristic);
 
-            throughput += static_cast<double>(state.throughput());
+            const auto throughput = state.throughput();
 
             vertexAssigner.assignNewGoalsToFinishedAgents(
                 gg,
                 state.positions,
                 state.goals);
 
-            response += inner.micros();
+            stats.stop(static_cast<uint16_t>(throughput), 1);
         }
 
-        throughput /= measuredRounds;
-        response /= measuredRounds;
-
         std::cout
-            << "Avg. throughput: " << throughput << std::endl
-            << "Avg. response: " << 1e-3 * response << " ms" << std::endl
-            << std::endl;
+            << "Avg. throughput: " << stats.throughput() << "\n"
+            << "Avg. response: " << 1e-6 * stats.responseTime() << " ms\n";
     }
 }
