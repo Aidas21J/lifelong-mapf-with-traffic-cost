@@ -11,14 +11,27 @@
 #include "Stats.hpp"
 
 int main() {
-    std::ifstream graphStream("../maps/room-64-64-8.map");
+#if 0
+    const std::string mapFilename = "../maps/warehouse.map";
+    constexpr size_t agentCountIncrement = 2000;
+    constexpr size_t agentCountMax = 12'000;
+#else
+    const std::string mapFilename = "../maps/room-64-64-8.map";
+    constexpr size_t agentCountIncrement = 500;
+    constexpr size_t agentCountMax = 3000;
+#endif
+    static_assert(agentCountMax % agentCountIncrement == 0, "Infinite loop!");
+
+    std::ifstream graphStream(mapFilename);
 
     const mapf::GridGraph gg(graphStream);
 
     std::cout << "Width:  " << gg.width() << std::endl;
     std::cout << "Height: " << gg.height() << std::endl;
 
-    for (size_t agentCount = 500; agentCount <= 3000; agentCount += 500) {
+    for (size_t agentCount = agentCountIncrement;
+         agentCount <= agentCountMax;
+         agentCount += agentCountIncrement) {
         Timer outer("Total");
 
         std::cout
@@ -32,10 +45,13 @@ int main() {
         mapf::VertexAssigner vertexAssigner(seed);
         mapf::PIBTSolver solver(gg, agentCount);
 
+        std::vector<mapf::AgentPriority> basePriorities
+            = mapf::PIBTSolver::indexOrderedPriorities(agentCount);
+
         mapf::AgentsState state = {};
         state.positions = vertexAssigner.generateStarts(gg, agentCount);
         state.goals = vertexAssigner.generateGoals(gg, state.positions);
-        state.priorities = solver.initialPriorities();
+        state.priorities = basePriorities;
 
         mapf::DistanceTable distanceTable(gg);
         auto heuristic = [&distanceTable, &state](const mapf::Agent a,
@@ -44,35 +60,15 @@ int main() {
         };
 
         for (size_t t = 0; t < warmupRounds; ++t) {
-            state.positions = solver.planNext(state.positions,
-                                              state.goals,
-                                              state.priorities,
-                                              heuristic);
-
-            vertexAssigner.assignNewGoalsToFinishedAgents(
-                gg,
-                state.positions,
-                state.goals);
+            solver.step(state, basePriorities, heuristic, vertexAssigner);
         }
 
         mapf::Stats stats;
 
         for (size_t t = 0; t < measuredRounds; ++t) {
             stats.start();
-
-            state.positions = solver.planNext(state.positions,
-                                              state.goals,
-                                              state.priorities,
-                                              heuristic);
-
-            const auto throughput = state.throughput();
-
-            vertexAssigner.assignNewGoalsToFinishedAgents(
-                gg,
-                state.positions,
-                state.goals);
-
-            stats.stop(static_cast<uint16_t>(throughput), 1);
+            solver.step(state, basePriorities, heuristic, vertexAssigner);
+            stats.stop(static_cast<uint16_t>(state.throughput()), 1);
         }
 
         std::cout

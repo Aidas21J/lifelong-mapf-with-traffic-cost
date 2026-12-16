@@ -5,6 +5,7 @@
 #include "Assert.hpp"
 #include "GridGraph.hpp"
 #include "OccupationTable.hpp"
+#include "VertexAssigner.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -23,21 +24,20 @@ public:
 
     PIBTSolver(GridGraph&&, size_t) = delete;
 
-    PIBTSolver(const GridGraph& graph,
-               std::vector<AgentPriority> initialPriorities);
+    static std::vector<AgentPriority> indexOrderedPriorities(size_t agentCount);
 
-    PIBTSolver(GridGraph&&, std::vector<AgentPriority>) = delete;
+    template <PIBTHeuristic H>
+    void step(AgentsState& state,
+              std::span<const AgentPriority> basePriorities,
+              const H& heuristic,
+              VertexAssigner& vertexAssigner);
 
-    [[nodiscard]] const std::vector<AgentPriority>& initialPriorities() const;
-
+private:
     template <PIBTHeuristic H>
     [[nodiscard]] std::vector<Vertex> planNext(
         std::span<const Vertex> positions,
-        std::span<const Vertex> goals,
-        std::span<AgentPriority> priorities,
         const H& heuristic);
 
-private:
     template <PIBTHeuristic H>
     bool pibt(
         std::span<const Vertex> positions,
@@ -50,7 +50,6 @@ private:
     const GridGraph& m_Graph;
 
     std::vector<Agent> m_Agents;
-    const std::vector<AgentPriority> m_InitialPriorities;
 
     OccupationTable m_OccupationTable{m_Graph.vertexCount()};
 };
@@ -61,19 +60,38 @@ private:
 namespace mapf {
 
 template <PIBTHeuristic H>
+void PIBTSolver::step(AgentsState& state,
+                      const std::span<const AgentPriority> basePriorities,
+                      const H& heuristic,
+                      VertexAssigner& vertexAssigner) {
+    for (const auto& a : m_Agents) {
+        state.priorities[a] = state.positions[a] == state.goals[a]
+                                  ? basePriorities[a]
+                                  : state.priorities[a] + 1.0;
+    }
+
+    vertexAssigner.assignNewGoalsToFinishedAgents(m_Graph,
+                                                  state.positions,
+                                                  state.goals);
+
+    std::ranges::sort(
+        m_Agents,
+        std::greater{},
+        [&](const Agent a) {
+            return std::pair{state.priorities[a], a};
+        });
+
+    state.positions = planNext(state.positions, heuristic);
+}
+
+
+template <PIBTHeuristic H>
 std::vector<Vertex> PIBTSolver::planNext(
     const std::span<const Vertex> positions,
-    const std::span<const Vertex> goals,
-    const std::span<AgentPriority> priorities,
     const H& heuristic) {
-    MAPF_ASSERT(positions.size() == goals.size());
-    MAPF_ASSERT(positions.size() == priorities.size());
     MAPF_ASSERT(positions.size() == m_Agents.size());
     MAPF_ASSERT(m_OccupationTable.noOccupiedNow());
     MAPF_ASSERT(m_OccupationTable.noOccupiedNext());
-    MAPF_ASSERT(std::ranges::all_of(m_Agents, [&](const Agent& a) {
-        return positions[a] != goals[a];
-    }));
 
     std::vector next(positions.size(), NO_VERTEX);
 
@@ -81,30 +99,15 @@ std::vector<Vertex> PIBTSolver::planNext(
         m_OccupationTable.occupyNow(positions[a], a);
     }
 
-    std::ranges::sort(
-        m_Agents,
-        std::greater{},
-        [&](const Agent a) {
-            return priorities[a];
-        });
-
     for (const auto& a : m_Agents) {
         if (next[a] == NO_VERTEX) {
-            [[maybe_unused]] const bool success
-                = pibt(positions, next, heuristic, a);
-            MAPF_ASSERT(success);
+            pibt(positions, next, heuristic, a);
         }
     }
 
     MAPF_ASSERT(std::ranges::all_of(m_Agents, [&](const Agent& a) {
         return a == m_OccupationTable.agentNextOccupying(next[a]);
     }));
-
-    for (const auto& a : m_Agents) {
-        priorities[a] = next[a] == goals[a]
-                            ? m_InitialPriorities[a]
-                            : priorities[a] + 1.0;
-    }
 
     for (const auto& a : m_Agents) {
         m_OccupationTable.freeNow(positions[a]);
