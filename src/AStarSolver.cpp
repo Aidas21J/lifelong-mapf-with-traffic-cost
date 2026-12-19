@@ -1,5 +1,6 @@
 #include "AStarSolver.hpp"
 
+#if 0
 #include <algorithm>
 #include <queue>
 
@@ -109,3 +110,4 @@ std::vector<Vertex> AStarSolver::findShortestPath(
 }
 
 }
+#endif
