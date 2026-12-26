@@ -5,7 +5,10 @@
 namespace mapf {
 
 FlowCounts::FlowCounts(const size_t verticesCount)
-    : m_FlowCounts(verticesCount, {0, 0, 0, 0}) {
+    : m_FlowCounts(verticesCount, {Distance::zero,
+                                   Distance::zero,
+                                   Distance::zero,
+                                   Distance::zero}) {
 }
 
 
@@ -44,7 +47,7 @@ void FlowCounts::decrement(const Vertex from, const Vertex to) {
 void FlowCounts::resetCounts() {
     for (auto& vertex : m_FlowCounts) {
         for (auto& count : vertex) {
-            count = 0;
+            count = Distance::zero;
         }
     }
 }

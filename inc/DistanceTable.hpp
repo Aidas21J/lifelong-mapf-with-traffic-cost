@@ -11,17 +11,17 @@ class DistanceTable {
 public:
     explicit DistanceTable(const GridGraph& graph);
 
-    [[nodiscard]] const std::vector<Distance>& getTable(Vertex goal);
+    [[nodiscard]] const std::vector<Distance>& getTable(Vertex goal) const;
 
-    [[nodiscard]] Distance distance(Vertex from, Vertex to);
+    [[nodiscard]] Distance distance(Vertex from, Vertex to) const;
 
-    void clearCache();
+    void clearCache() const;
 
 private:
     const GridGraph& m_Graph;
-    size_t m_VerticesCount;
-    std::unordered_map<Vertex, std::vector<Vertex> > m_Cache;
-    std::vector<Vertex> m_BfsQueue;
+
+    mutable std::unordered_map<Vertex, std::vector<Distance> > m_Cache;
+    mutable std::vector<Vertex> m_BfsQueue;
 };
 
 }

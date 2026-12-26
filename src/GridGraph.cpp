@@ -102,8 +102,9 @@ std::span<Vertex> GridGraph::closedNeighbourhood(
 
 
 Distance GridGraph::manhattan(const VertexCoords from, const VertexCoords to) {
-    return (from.x < to.x ? to.x - from.x : from.x - to.x)
-           + (from.y < to.y ? to.y - from.y : from.y - to.y);
+    return Distance(
+        (from.x < to.x ? to.x - from.x : from.x - to.x)
+        + (from.y < to.y ? to.y - from.y : from.y - to.y));
 }
 
 
