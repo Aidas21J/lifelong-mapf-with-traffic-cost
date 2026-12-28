@@ -16,6 +16,7 @@ add_executable(lifelong_mapf_with_traffic_cost main.cpp
         src/AgentSampler.cpp
         src/GuideHeuristic.cpp
         src/GuidePlanner.cpp
+        src/ReservationTable.cpp
 )
 
 target_include_directories(lifelong_mapf_with_traffic_cost PRIVATE inc)
