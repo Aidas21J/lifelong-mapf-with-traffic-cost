@@ -17,9 +17,9 @@ std::vector<Vertex> VertexAssigner::generateStarts(
     const GridGraph& graph,
     const size_t count) {
     std::vector<Vertex> starts = graph.vertices();
-    std::ranges::shuffle(starts, m_Generator);
 
     MAPF_ASSERT(count <= starts.size());
+    shuffleFirstN(starts, count);
     starts.resize(count);
 
     return starts;
@@ -65,6 +65,16 @@ void VertexAssigner::assignNewGoalsToFinishedAgents(
         if (const Vertex current = positions[a]; current == goals[a]) {
             goals[a] = assignGoal(graph, current);
         }
+    }
+}
+
+
+void VertexAssigner::shuffleFirstN(std::vector<Vertex>& vector,
+                                   const std::size_t n) {
+    MAPF_ASSERT(n <= vector.size());
+    for (std::size_t i = 0; i < n; ++i) {
+        const std::size_t swapOffset = m_Generator() % (vector.size() - i);
+        std::swap(vector[i], vector[i + swapOffset]);
     }
 }
 

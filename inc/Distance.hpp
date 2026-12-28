@@ -59,6 +59,18 @@ public:
         return copy;
     }
 
+    friend constexpr Distance operator*(const Distance a,
+                                        const Distance b) noexcept {
+        return Distance(a.m_Distance * b.m_Distance);
+    }
+
+    friend constexpr Distance operator/(const Distance a,
+                                        const Distance b) noexcept {
+        return Distance(b.m_Distance > ZERO
+                            ? a.m_Distance / b.m_Distance
+                            : INF);
+    }
+
 private:
     static constexpr DistanceValue ZERO = 0;
     static constexpr DistanceValue INF

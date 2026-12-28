@@ -72,9 +72,11 @@ std::vector<Vertex> AStarSolver<Cost>::reconstructPath(
     const Vertex start,
     const Vertex end) {
     std::vector<Vertex> path;
+
     for (Vertex v = end; v != start; v = cameFrom[v]) {
         path.emplace_back(v);
     }
+    path.emplace_back(start);
     std::ranges::reverse(path);
 
     return path;

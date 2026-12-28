@@ -4,19 +4,17 @@
 #include "AgentsState.hpp"
 #include "Assert.hpp"
 #include "GridGraph.hpp"
+#include "GuidePlanner.hpp"
 #include "OccupationTable.hpp"
 #include "VertexAssigner.hpp"
 
 #include <algorithm>
 #include <optional>
-#include <random>
 
 namespace mapf {
 
 template <typename H>
-concept PIBTHeuristic =
-    std::invocable<const H&, Agent, Vertex>
-    && std::same_as<std::invoke_result_t<const H&, Agent, Vertex>, Distance>;
+concept PIBTHeuristic = std::invocable<const H&, Agent, Vertex>;
 
 class PIBTSolver {
 public:
@@ -31,6 +29,28 @@ public:
               std::span<const AgentPriority> basePriorities,
               const H& heuristic,
               VertexAssigner& vertexAssigner);
+
+    void guidedStep(AgentsState& state,
+                    const std::span<const AgentPriority> basePriorities,
+                    GuidePlanner& guide,
+                    VertexAssigner& vertexAssigner) {
+        for (const Agent a : m_Agents) {
+            if (state.positions[a] == state.goals[a]) {
+                state.goals[a] = vertexAssigner.assignGoal(
+                    m_Graph, state.positions[a]);
+                state.priorities[a] = basePriorities[a];
+            } else {
+                state.priorities[a] += 1.0;
+            }
+        }
+
+        guide.update(state.positions, state.goals);
+
+        std::ranges::sort(m_Agents, std::greater{}, [&](const Agent a) {
+            return std::pair{state.priorities[a], a};
+        });
+        state.positions = planNext(state.positions, guide);
+    }
 
 private:
     template <PIBTHeuristic H>
