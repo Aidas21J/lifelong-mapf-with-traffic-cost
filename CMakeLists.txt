@@ -13,6 +13,9 @@ add_executable(lifelong_mapf_with_traffic_cost main.cpp
         src/VertexAssigner.cpp
         src/AgentsState.cpp
         src/Stats.cpp
+        src/AgentSampler.cpp
+        src/GuideHeuristic.cpp
+        src/GuidePlanner.cpp
 )
 
 target_include_directories(lifelong_mapf_with_traffic_cost PRIVATE inc)

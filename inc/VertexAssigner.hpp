@@ -27,6 +27,9 @@ public:
         std::vector<Vertex>& goals);
 
 private:
+    void shuffleFirstN(std::vector<Vertex>& vector, std::size_t n);
+
+private:
     std::mt19937 m_Generator;
 };
 
