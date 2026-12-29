@@ -42,14 +42,12 @@ void GuidePlanner::update(const std::span<const Vertex> positions,
 }
 
 
-std::pair<Distance, Distance> GuidePlanner::operator()(
-    const Agent a,
-    const Vertex v) const {
+Distance GuidePlanner::operator()(const Agent a, const Vertex v) const {
     if (m_Paths[a].empty()) {
-        return {Distance::zero, m_Distances.distance(v, m_Goals[a])};
+        return m_Distances.distance(v, m_Goals[a]);
     }
     const auto [toPath, toGoal] = m_Heuristics[a](v);
-    return {Distance::zero, toPath + toGoal};
+    return toPath + toGoal;
 }
 
 

@@ -23,4 +23,27 @@ std::vector<AgentPriority> PIBTSolver::indexOrderedPriorities(
     return priorities;
 }
 
+
+void PIBTSolver::guidedStep(AgentsState& state,
+                            const std::span<const AgentPriority> basePriorities,
+                            GuidePlanner& guide,
+                            VertexAssigner& vertexAssigner) {
+    for (const Agent a : m_Agents) {
+        if (state.positions[a] == state.goals[a]) {
+            state.goals[a] = vertexAssigner.assignGoal(
+                m_Graph, state.positions[a]);
+            state.priorities[a] = basePriorities[a];
+        } else {
+            state.priorities[a] += 1.0;
+        }
+    }
+
+    guide.update(state.positions, state.goals);
+
+    std::ranges::sort(m_Agents, std::greater{}, [&](const Agent a) {
+        return std::pair{state.priorities[a], a};
+    });
+    state.positions = planNext(state.positions, guide);
+}
+
 }

@@ -21,7 +21,7 @@ public:
     void update(std::span<const Vertex> positions,
                 std::span<const Vertex> goals);
 
-    std::pair<Distance, Distance> operator()(Agent a, Vertex v) const;
+    [[nodiscard]] Distance operator()(Agent a, Vertex v) const;
 
 private:
     void findPaths(std::span<const Vertex> positions,
