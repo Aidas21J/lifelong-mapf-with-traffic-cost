@@ -15,13 +15,14 @@
 
 #define MAP_ROOM 1
 #define MAP_WAREHOUSE 2
+#define MAP_SORTATION 3
 
 #define METHOD_PIBT 1
 #define METHOD_WHCA 2
 
-#define MAP MAP_ROOM
+#define MAP MAP_SORTATION
 #define METHOD METHOD_WHCA
-#define GUIDED 1
+#define GUIDED true
 
 int main() {
 #if MAP == MAP_WAREHOUSE
@@ -32,6 +33,10 @@ int main() {
     const std::string mapFilename = "../maps/room-64-64-8.map";
     constexpr size_t agentCountIncrement = 500;
     constexpr size_t agentCountMax = 3000;
+#elif MAP == MAP_SORTATION
+    const std::string mapFilename = "../maps/sortation-small.map";
+    constexpr size_t agentCountIncrement = 200;
+    constexpr size_t agentCountMax = 1000;
 #else
 #error "Unknown MAP"
 #endif
@@ -79,7 +84,7 @@ int main() {
         state.goals = vertexAssigner.generateGoals(gg, state.positions);
         state.priorities = basePriorities;
 
-#if GUIDED == 1
+#if GUIDED
         mapf::GuidePlanner gh(gg, agentCount, seeder());
 #else
         mapf::DistanceTable distanceTable(gg);
@@ -90,7 +95,7 @@ int main() {
 #endif
 
         for (size_t t = 0; t < warmupRounds; ++t) {
-#if GUIDED == 1
+#if GUIDED
             solver.guidedStep(state, basePriorities, gh, vertexAssigner);
 #else
             solver.step(state, basePriorities, heuristic, vertexAssigner);
@@ -101,7 +106,7 @@ int main() {
 
         for (size_t t = 0; t < measuredRounds; ++t) {
             stats.start();
-#if GUIDED == 1
+#if GUIDED
             solver.guidedStep(state, basePriorities, gh, vertexAssigner);
 #else
             solver.step(state, basePriorities, heuristic, vertexAssigner);
