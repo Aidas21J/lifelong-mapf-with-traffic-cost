@@ -31,26 +31,13 @@ public:
               VertexAssigner& vertexAssigner);
 
     void guidedStep(AgentsState& state,
-                    const std::span<const AgentPriority> basePriorities,
+                    std::span<const AgentPriority> basePriorities,
                     GuidePlanner& guide,
-                    VertexAssigner& vertexAssigner) {
-        for (const Agent a : m_Agents) {
-            if (state.positions[a] == state.goals[a]) {
-                state.goals[a] = vertexAssigner.assignGoal(
-                    m_Graph, state.positions[a]);
-                state.priorities[a] = basePriorities[a];
-            } else {
-                state.priorities[a] += 1.0;
-            }
-        }
+                    VertexAssigner& vertexAssigner);
 
-        guide.update(state.positions, state.goals);
-
-        std::ranges::sort(m_Agents, std::greater{}, [&](const Agent a) {
-            return std::pair{state.priorities[a], a};
-        });
-        state.positions = planNext(state.positions, guide);
-    }
+    template <PIBTHeuristic H>
+    [[nodiscard]] std::vector<Vertex> plan(const AgentsState& state,
+                                           const H& heuristic);
 
 private:
     template <PIBTHeuristic H>
@@ -102,6 +89,16 @@ void PIBTSolver::step(AgentsState& state,
         });
 
     state.positions = planNext(state.positions, heuristic);
+}
+
+
+template <PIBTHeuristic H>
+std::vector<Vertex> PIBTSolver::plan(const AgentsState& state,
+                                     const H& heuristic) {
+    std::ranges::sort(m_Agents, std::greater{}, [&](const Agent a) {
+        return std::pair{state.priorities[a], a};
+    });
+    return planNext(state.positions, heuristic);
 }
 
 

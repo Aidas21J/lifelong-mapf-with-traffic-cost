@@ -11,16 +11,29 @@
 #include "Timer.hpp"
 #include "VertexAssigner.hpp"
 #include "Stats.hpp"
+#include "WHCASolver.hpp"
+
+#define MAP_ROOM 1
+#define MAP_WAREHOUSE 2
+
+#define METHOD_PIBT 1
+#define METHOD_WHCA 2
+
+#define MAP MAP_ROOM
+#define METHOD METHOD_WHCA
+#define GUIDED 1
 
 int main() {
-#if 0
+#if MAP == MAP_WAREHOUSE
     const std::string mapFilename = "../maps/warehouse.map";
     constexpr size_t agentCountIncrement = 2000;
     constexpr size_t agentCountMax = 12'000;
-#else
+#elif MAP == MAP_ROOM
     const std::string mapFilename = "../maps/room-64-64-8.map";
     constexpr size_t agentCountIncrement = 500;
     constexpr size_t agentCountMax = 3000;
+#else
+#error "Unknown MAP"
 #endif
     static_assert(agentCountMax % agentCountIncrement == 0, "Infinite loop!");
 
@@ -41,13 +54,22 @@ int main() {
             << "Agents: " << agentCount << std::endl;
 
         constexpr uint32_t seed = 42;
-        constexpr size_t warmupRounds = 0;
-        constexpr size_t measuredRounds = 640;
+        constexpr size_t warmupRounds = 400;
+        constexpr size_t measuredRounds = 100;
 
         std::mt19937_64 seeder(seed);
 
         mapf::VertexAssigner vertexAssigner(seeder());
+
+#if METHOD == METHOD_PIBT
         mapf::PIBTSolver solver(gg, agentCount);
+#elif METHOD == METHOD_WHCA
+        constexpr size_t window = 8;
+        constexpr size_t replanEvery = 4;
+        mapf::WHCASolver solver(gg, agentCount, window, replanEvery);
+#else
+#error "Unknown METHOD"
+#endif
 
         std::vector<mapf::AgentPriority> basePriorities
             = mapf::PIBTSolver::indexOrderedPriorities(agentCount);
@@ -57,8 +79,7 @@ int main() {
         state.goals = vertexAssigner.generateGoals(gg, state.positions);
         state.priorities = basePriorities;
 
-#define GUIDED
-#ifdef GUIDED
+#if GUIDED == 1
         mapf::GuidePlanner gh(gg, agentCount, seeder());
 #else
         mapf::DistanceTable distanceTable(gg);
@@ -69,7 +90,7 @@ int main() {
 #endif
 
         for (size_t t = 0; t < warmupRounds; ++t) {
-#ifdef GUIDED
+#if GUIDED == 1
             solver.guidedStep(state, basePriorities, gh, vertexAssigner);
 #else
             solver.step(state, basePriorities, heuristic, vertexAssigner);
@@ -80,7 +101,7 @@ int main() {
 
         for (size_t t = 0; t < measuredRounds; ++t) {
             stats.start();
-#ifdef GUIDED
+#if GUIDED == 1
             solver.guidedStep(state, basePriorities, gh, vertexAssigner);
 #else
             solver.step(state, basePriorities, heuristic, vertexAssigner);
