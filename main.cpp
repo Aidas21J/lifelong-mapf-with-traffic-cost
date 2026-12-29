@@ -54,8 +54,8 @@ int main() {
             << "Agents: " << agentCount << std::endl;
 
         constexpr uint32_t seed = 42;
-        constexpr size_t warmupRounds = 400;
-        constexpr size_t measuredRounds = 100;
+        constexpr size_t warmupRounds = 500;
+        constexpr size_t measuredRounds = 500;
 
         std::mt19937_64 seeder(seed);
 

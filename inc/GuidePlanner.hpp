@@ -7,7 +7,6 @@
 #include "FlowCounts.hpp"
 #include "GridGraph.hpp"
 #include "GuideHeuristic.hpp"
-#include "TrafficCost.hpp"
 
 namespace mapf {
 
@@ -32,9 +31,9 @@ private:
 
     void pathRefinement(std::span<const Vertex> positions);
 
-    [[nodiscard]] TrafficCost edgeCost(Vertex from, Vertex to) const;
+    [[nodiscard]] Distance edgeCost(Vertex from, Vertex to) const;
 
-    [[nodiscard]] TrafficCost totalCost() const;
+    [[nodiscard]] Distance totalCost() const;
 
 private:
     static constexpr std::size_t INIT_PER_STEP = 100;
@@ -44,7 +43,7 @@ private:
     const GridGraph& m_Graph;
     const DistanceTable m_Distances{m_Graph};
 
-    mutable AStarSolver<TrafficCost> m_Solver;
+    mutable AStarSolver<Distance> m_Solver;
 
     FlowCounts m_Flow{m_Graph.vertexCount()};
     AgentSampler m_AgentSampler;

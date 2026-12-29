@@ -60,10 +60,7 @@ void GuidePlanner::findPaths(const std::span<const Vertex> positions,
                 return edgeCost(from, to);
             },
             [this](const Vertex v, const Vertex target) {
-                return TrafficCost{
-                    .primary = Distance::zero,
-                    .secondary = m_Distances.distance(v, target),
-                };
+                return m_Distances.distance(v, target);
             });
         MAPF_ASSERT(!m_Paths[a].empty());
 
@@ -89,7 +86,7 @@ void GuidePlanner::pathRefinement(const std::span<const Vertex> positions) {
     for (std::size_t n = 0; n < REFINE_ITERATIONS; ++n) {
         const auto agents = m_AgentSampler.pick(REFINE_AGENTS);
 
-        const TrafficCost oldCost = totalCost();
+        const Distance oldCost = totalCost();
         std::vector<std::vector<Vertex> > oldPaths;
         for (const Agent a : agents) {
             oldPaths.push_back(m_Paths[a]);
@@ -113,23 +110,19 @@ void GuidePlanner::pathRefinement(const std::span<const Vertex> positions) {
 }
 
 
-TrafficCost GuidePlanner::edgeCost(const Vertex from, const Vertex to) const {
+Distance GuidePlanner::edgeCost(const Vertex from, const Vertex to) const {
     const Distance contraflow = (m_Flow.count(from, to) + Distance(1))
                                 * m_Flow.count(to, from);
     const Distance vertex = FlowCounts::vertexCost(
         m_Flow.entering(to) + Distance(1));
-    return TrafficCost{
-        .primary = contraflow,
-        .secondary = Distance(1) + vertex,
-    };
+    return contraflow + Distance(1) + vertex;
 }
 
 
-TrafficCost GuidePlanner::totalCost() const {
-    return TrafficCost{
-        .primary = m_Flow.totalContraflow(),
-        .secondary = m_Flow.totalLength() + m_Flow.totalVertexCost(),
-    };
+Distance GuidePlanner::totalCost() const {
+    return m_Flow.totalContraflow()
+           + m_Flow.totalLength()
+           + m_Flow.totalVertexCost();
 }
 
 }
