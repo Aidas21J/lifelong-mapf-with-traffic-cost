@@ -28,6 +28,20 @@ void WHCASolver::guidedStep(AgentsState& state,
 }
 
 
+double WHCASolver::failureRate() const {
+    return m_Searches == 0
+               ? 0.0
+               : static_cast<double>(m_FailedSearches)
+                 / static_cast<double>(m_Searches);
+}
+
+
+void WHCASolver::resetFailureRate() {
+    m_Searches = 0;
+    m_FailedSearches = 0;
+}
+
+
 void WHCASolver::updateGoals(
     AgentsState& state,
     const std::span<const AgentPriority> basePriorities,

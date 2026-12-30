@@ -37,6 +37,10 @@ public:
                     GuidePlanner& guide,
                     VertexAssigner& vertexAssigner);
 
+    [[nodiscard]] double failureRate() const;
+
+    void resetFailureRate();
+
 private:
     void updateGoals(AgentsState& state,
                      std::span<const AgentPriority> basePriorities,
@@ -65,6 +69,9 @@ private:
 
     std::vector<std::vector<Vertex> > m_Plans;
     std::size_t m_Step = m_ReplanEvery;
+
+    std::size_t m_Searches = 0;
+    std::size_t m_FailedSearches = 0;
 };
 
 }
@@ -91,7 +98,6 @@ std::vector<Vertex> WHCASolver::planNext(const AgentsState& state,
     }
     ++m_Step;
 
-    // The planned vertex comes first, the others are ordered by heuristic.
     const auto preference = [&](const Agent a, const Vertex v) {
         return std::pair{isOffPlan(a, v), heuristic(a, v)};
     };
@@ -101,7 +107,7 @@ std::vector<Vertex> WHCASolver::planNext(const AgentsState& state,
 
     for (Agent a = 0; a < next.size(); ++a) {
         if (isOffPlan(a, next[a])) {
-            m_Step = m_ReplanEvery; // plans are no longer valid
+            m_Step = m_ReplanEvery;
             break;
         }
     }
@@ -119,10 +125,17 @@ void WHCASolver::planWindow(const AgentsState& state, const H& heuristic) {
 
     m_Reservations.clear();
     for (const Agent a : order) {
-        m_Plans[a] = m_AStar.findPath(
-            m_Graph, m_Reservations, state.positions[a], state.goals[a],
-            [&](const Vertex v) { return heuristic(a, v); });
+        m_Plans[a] = m_AStar.findPath(m_Graph,
+                                      m_Reservations,
+                                      state.positions[a],
+                                      state.goals[a],
+                                      [&](const Vertex v) {
+                                          return heuristic(a, v);
+                                      });
+
         m_Reservations.reserve(m_Plans[a], a);
+        ++m_Searches;
+        m_FailedSearches += m_Plans[a].empty();
     }
 }
 
