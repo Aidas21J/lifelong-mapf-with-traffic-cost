@@ -19,6 +19,7 @@ add_executable(lifelong_mapf_with_traffic_cost main.cpp
         src/ReservationTable.cpp
         src/SpaceTimeAStar.cpp
         src/WHCASolver.cpp
+        src/Options.cpp
 )
 
 target_include_directories(lifelong_mapf_with_traffic_cost PRIVATE inc)
