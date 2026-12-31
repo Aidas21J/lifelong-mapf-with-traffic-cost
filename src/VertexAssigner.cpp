@@ -44,14 +44,17 @@ Vertex VertexAssigner::assignGoal(const GridGraph& graph,
                                   const Vertex current) {
     MAPF_ASSERT(graph.exists(current));
 
-    const std::vector<Vertex>& freeCells = graph.vertices();
+    const bool marked = !graph.emitters().empty() && !graph.services().empty();
+    const std::vector<Vertex>& cells
+        = !marked
+              ? graph.vertices()
+              : (m_Generator() % 2 == 0 ? graph.emitters() : graph.services());
+    MAPF_ASSERT(cells.size() > 1);
 
-    std::size_t index = m_Generator() % (freeCells.size() - 1);
-    index += freeCells[index] >= current;
-
-    const Vertex goal = freeCells[index];
-    MAPF_ASSERT(graph.exists(goal));
-
+    Vertex goal = current;
+    while (goal == current) {
+        goal = cells[m_Generator() % cells.size()];
+    }
     return goal;
 }
 

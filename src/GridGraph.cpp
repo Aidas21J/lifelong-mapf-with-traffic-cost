@@ -19,7 +19,7 @@ GridGraph::GridGraph(std::istream& graphStream)
 
 
 bool GridGraph::exists(const Vertex vertex) const noexcept {
-    return vertex < m_Grid.size() && m_Grid[vertex] == VertexType::FREE;
+    return vertex < m_Grid.size() && m_Grid[vertex] != VertexType::OCCUPIED;
 }
 
 
@@ -38,47 +38,6 @@ Vertex GridGraph::vertex(const VertexCoords coords) const {
     MAPF_ASSERT(coords.y < m_Height);
 
     return coords.y * m_Width + coords.x;
-}
-
-
-size_t GridGraph::neighbours(
-    const Vertex vertex,
-    std::array<Neighbour, 4>& neighbours) const {
-    MAPF_ASSERT(vertex < m_Width * m_Height);
-    MAPF_ASSERT(m_Grid[vertex] == VertexType::FREE);
-
-    const auto [x, y] = this->coords(vertex);
-    size_t neighbourCount = 0;
-
-    if (x > 0 && m_Grid[vertex - 1] == VertexType::FREE) {
-        neighbours[neighbourCount++] = Neighbour{
-            .vertex = vertex - 1,
-            .distance = 1,
-        };
-    }
-
-    if (y > 0 && m_Grid[vertex - m_Width] == VertexType::FREE) {
-        neighbours[neighbourCount++] = Neighbour{
-            .vertex = vertex - m_Width,
-            .distance = 1,
-        };
-    }
-
-    if (x + 1 < m_Width && m_Grid[vertex + 1] == VertexType::FREE) {
-        neighbours[neighbourCount++] = Neighbour{
-            .vertex = vertex + 1,
-            .distance = 1,
-        };
-    }
-
-    if (y + 1 < m_Height && m_Grid[vertex + m_Width] == VertexType::FREE) {
-        neighbours[neighbourCount++] = Neighbour{
-            .vertex = vertex + m_Width,
-            .distance = 1,
-        };
-    }
-
-    return neighbourCount;
 }
 
 
@@ -110,6 +69,16 @@ Distance GridGraph::manhattan(const VertexCoords from, const VertexCoords to) {
 
 const std::vector<Vertex>& GridGraph::vertices() const noexcept {
     return m_Vertices;
+}
+
+
+const std::vector<Vertex>& GridGraph::emitters() const noexcept {
+    return m_Emitters;
+}
+
+
+const std::vector<Vertex>& GridGraph::services() const noexcept {
+    return m_Services;
 }
 
 
@@ -163,9 +132,13 @@ std::vector<GridGraph::VertexType> GridGraph::parseGrid(
             switch (vertexChar) {
             case '.':
             case 'G':
-            case 'S':
-            case 'E':
                 grid.emplace_back(VertexType::FREE);
+                break;
+            case 'E':
+                grid.emplace_back(VertexType::EMITTER);
+                break;
+            case 'S':
+                grid.emplace_back(VertexType::SERVICE);
                 break;
             case '@':
             case 'O':
@@ -184,12 +157,13 @@ std::vector<GridGraph::VertexType> GridGraph::parseGrid(
 
 
 std::vector<Vertex> GridGraph::generateVertices(
-    const std::vector<VertexType>& grid) {
+    const std::vector<VertexType>& grid,
+    const std::initializer_list<VertexType> types) {
     std::vector<Vertex> vertices = {};
 
     vertices.reserve(grid.size());
     for (Vertex v = 0; v < grid.size(); ++v) {
-        if (grid[v] == VertexType::FREE) {
+        if (std::ranges::find(types, grid[v]) != types.end()) {
             vertices.emplace_back(v);
         }
     }
@@ -205,24 +179,24 @@ size_t GridGraph::neighbours(
     std::array<Vertex, N>& neighbourhood) const {
     static_assert(4 <= N && N <= 5, "unexpected neighbourhood buffer size");
     MAPF_ASSERT(vertex < m_Width * m_Height);
-    MAPF_ASSERT(m_Grid[vertex] == VertexType::FREE);
+    MAPF_ASSERT(m_Grid[vertex] != VertexType::OCCUPIED);
 
     const auto [x, y] = this->coords(vertex);
     size_t neighbourhoodSize = 0;
 
-    if (x > 0 && m_Grid[vertex - 1] == VertexType::FREE) {
+    if (x > 0 && m_Grid[vertex - 1] != VertexType::OCCUPIED) {
         neighbourhood[neighbourhoodSize++] = vertex - 1;
     }
 
-    if (y > 0 && m_Grid[vertex - m_Width] == VertexType::FREE) {
+    if (y > 0 && m_Grid[vertex - m_Width] != VertexType::OCCUPIED) {
         neighbourhood[neighbourhoodSize++] = vertex - m_Width;
     }
 
-    if (x + 1 < m_Width && m_Grid[vertex + 1] == VertexType::FREE) {
+    if (x + 1 < m_Width && m_Grid[vertex + 1] != VertexType::OCCUPIED) {
         neighbourhood[neighbourhoodSize++] = vertex + 1;
     }
 
-    if (y + 1 < m_Height && m_Grid[vertex + m_Width] == VertexType::FREE) {
+    if (y + 1 < m_Height && m_Grid[vertex + m_Width] != VertexType::OCCUPIED) {
         neighbourhood[neighbourhoodSize++] = vertex + m_Width;
     }
 

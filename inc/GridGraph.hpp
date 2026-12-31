@@ -39,11 +39,6 @@ public:
 
     [[nodiscard]] Vertex vertex(VertexCoords coords) const;
 
-    // TODO: change or remove Neighbour type.
-    [[nodiscard]] size_t neighbours(
-        Vertex vertex,
-        std::array<Neighbour, 4>& neighbours) const;
-
     [[nodiscard]] std::span<Vertex> neighbourhood(
         Vertex vertex,
         std::array<Vertex, 4>& neighbourhood) const;
@@ -56,6 +51,10 @@ public:
 
     [[nodiscard]] const std::vector<Vertex>& vertices() const noexcept;
 
+    [[nodiscard]] const std::vector<Vertex>& emitters() const noexcept;
+
+    [[nodiscard]] const std::vector<Vertex>& services() const noexcept;
+
 private:
     template <size_t N>
     size_t neighbours(
@@ -65,6 +64,8 @@ private:
 private:
     enum class VertexType : uint8_t {
         FREE = 0,
+        EMITTER,
+        SERVICE,
         OCCUPIED,
     };
 
@@ -77,13 +78,30 @@ private:
                                              uint32_t height);
 
     static std::vector<Vertex> generateVertices(
-        const std::vector<VertexType>& grid);
+        const std::vector<VertexType>& grid,
+        std::initializer_list<VertexType> types);
 
-
+private:
     const uint32_t m_Height, m_Width;
     const std::vector<VertexType> m_Grid;
 
-    const std::vector<Vertex> m_Vertices = generateVertices(m_Grid);
+    const std::vector<Vertex> m_Vertices = generateVertices(
+        m_Grid,
+        {
+            VertexType::FREE,
+            VertexType::EMITTER,
+            VertexType::SERVICE
+        });
+    const std::vector<Vertex> m_Emitters = generateVertices(
+        m_Grid,
+        {
+            VertexType::EMITTER
+        });
+    const std::vector<Vertex> m_Services = generateVertices(
+        m_Grid,
+        {
+            VertexType::SERVICE
+        });
 };
 
 }
